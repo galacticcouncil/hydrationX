@@ -102,7 +102,8 @@ separately from explorer confirmation counts.
 
 Use a healthy localnet with quorum and application fees enabled in both
 directions. Both modes deploy contracts and spend fixture funds. Pause other
-workloads using the same accounts. Build the [validation image](common/checks/Dockerfile.validation)
+workloads using the same accounts. Allow up to 10 GiB of RAM for the temporary
+worker on the first Solidity build. Build the [validation image](common/checks/Dockerfile.validation)
 once per revision with the matching deployment image.
 
 ```sh

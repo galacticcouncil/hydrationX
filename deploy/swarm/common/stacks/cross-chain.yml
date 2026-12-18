@@ -37,7 +37,8 @@ template:
         resources:
           limits:
             cpus: '2.0'
-            memory: 4G
+            # A cold Core v0.1.0 via-IR build used 4 GiB RAM plus 3.5 GiB swap.
+            memory: 10G
   configs:
     check:
       file: ../checks/cross-chain.sh
