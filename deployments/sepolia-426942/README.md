@@ -6,9 +6,11 @@ cross-chain transaction through Composer. Both use test ETH.
 | Network | Chain ID | HTTPS RPC | Explorer |
 | --- | ---: | --- | --- |
 | hydrationX | 426942 | `https://testnet-rpc.x.hydration.cloud` | [Blockscout](https://testnet-explorer.x.hydration.cloud) |
-| Ethereum Sepolia | 11155111 | `https://rpc-l1.eez.x.hydration.cloud` | [Etherscan](https://sepolia.etherscan.io) |
+| Ethereum Sepolia | 11155111 | `https://testnet-rpc-l1.x.hydration.cloud` | [Etherscan](https://sepolia.etherscan.io) |
 
-Existing clients can keep using `https://rpc.eez.x.hydration.cloud` for L2.
+Both endpoints serve [Composer discovery](../../docs/proposals/composer-wallet-discovery.md).
+Existing clients can keep using `https://rpc.eez.x.hydration.cloud` for L2 and
+`https://rpc-l1.eez.x.hydration.cloud` or `https://testnet-composer.x.hydration.cloud` for L1.
 
 L2 started with [no prefunded accounts](genesis.json). An ordinary Sepolia ETH
 transfer stays on L1. To fund a specific L2 address, use the EEZ registry's
@@ -45,7 +47,7 @@ check advancement. Ordinary activity uses a five-minute posting interval. An
 idle chain can wait 300 L2 blocks. Inclusion also depends on the builder.
 
 ```bash
-L1=https://rpc-l1.eez.x.hydration.cloud
+L1=https://testnet-rpc-l1.x.hydration.cloud
 L2=https://testnet-rpc.x.hydration.cloud
 registry=0x4cb384e37d38a4b14ff3d2c294e43f17a8c1a626
 hash=$(cast call --rpc-url "$L1" "$registry" 'rollups(uint64)(address,bytes32,uint256)' 1 | sed -n '2p')

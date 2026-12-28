@@ -10,7 +10,7 @@ services:
     environment:
       NGINX_ENVSUBST_OUTPUT_DIR: /etc/nginx
       L2_RPC_HOST: testnet-rpc.x.hydration.cloud rpc.eez.x.hydration.cloud
-      L1_RPC_HOST: rpc-l1.eez.x.hydration.cloud
+      L1_RPC_HOST: testnet-rpc-l1.x.hydration.cloud testnet-composer.x.hydration.cloud rpc-l1.eez.x.hydration.cloud
       L2_RPC_UPSTREAM: execution:18998
       L1_RPC_UPSTREAM: execution:18999
     networks:
@@ -50,6 +50,14 @@ services:
         traefik.http.routers.eez-sepolia-426942-testnet-rpc.service: eez-sepolia-426942-rpc
         traefik.http.routers.eez-sepolia-426942-testnet-rpc.tls: 'true'
         traefik.http.routers.eez-sepolia-426942-testnet-rpc.tls.certresolver: myresolver
+        traefik.http.routers.eez-sepolia-426942-testnet-composer.rule: Host(`testnet-composer.x.hydration.cloud`)
+        traefik.http.routers.eez-sepolia-426942-testnet-composer.service: eez-sepolia-426942-rpc
+        traefik.http.routers.eez-sepolia-426942-testnet-composer.tls: 'true'
+        traefik.http.routers.eez-sepolia-426942-testnet-composer.tls.certresolver: myresolver
+        traefik.http.routers.eez-sepolia-426942-testnet-rpc-l1.rule: Host(`testnet-rpc-l1.x.hydration.cloud`)
+        traefik.http.routers.eez-sepolia-426942-testnet-rpc-l1.service: eez-sepolia-426942-rpc
+        traefik.http.routers.eez-sepolia-426942-testnet-rpc-l1.tls: 'true'
+        traefik.http.routers.eez-sepolia-426942-testnet-rpc-l1.tls.certresolver: myresolver
 configs:
   proxy:
     external: true

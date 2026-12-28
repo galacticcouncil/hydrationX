@@ -13,6 +13,12 @@ verified deployment manifest. Check the release hashes against the V0 pins.
 | `eez-sepolia-426942-rpc` | [rpc.yml](rpc.yml) | Filtered HTTPS RPCs behind Traefik |
 | `eez-sepolia-426942-explorer` | [explorer.yml](explorer.yml) | L2 Blockscout, PostgreSQL, contract verifier and gateway |
 
+The [public RPC names](../../../../deployments/sepolia-426942/README.md) route through
+the gateway to Composer on `execution:18999` for Ethereum Sepolia (L1) and
+`execution:18998` for hydrationX (L2). After a hostname change, check TLS,
+`eth_chainId` and `eez_composerInfo` on each name. Both fronts must still reject
+`debug_traceTransaction` and `eez_executionWitnessByBlockHash`.
+
 The parent [sync.yml](../sync.yml) is for initial standalone L1 sync only.
 After handoff, keep Composer as the sole writer. Preserve all external volumes
 and the existing sync overlay. Stop the explorer and RPC gateways, explorer
