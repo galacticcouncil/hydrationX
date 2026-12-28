@@ -35,6 +35,7 @@ network's operators.
 
 | Record | Network | Status |
 | --- | --- | --- |
+| [`sepolia-426942`](sepolia-426942/README.md) | hydrationX on Sepolia, rollup 1 | Running, operator-managed |
 | [`chiado-699169`](chiado-699169/README.md) | Chiado testnet, rollup 2 | Running, joinable |
 | [`chiado-916969`](chiado-916969/README.md) | Chiado devnet, rollup 4 | Running, joinable |
 | [`ethereum-696990`](ethereum-696990/README.md) | Ethereum mainnet (protocol `855fe06`) | Not joinable with this release: no registry until the rc2 upgrade |

@@ -3,7 +3,8 @@
 **Sepolia** requires Amsterdam header support from block 11,856,337. Use
 [RPC validation version 11](../../crates/eez-control-rpc/VALIDATION_IDENTITY.md)
 with Core v0.1.0. The [Swarm setup](../../deploy/swarm/README.md#sepolia-l1-sync)
-prepares L1 independently. Live rollup settlement still requires qualification.
+prepares L1 independently. See the [Sepolia deployment record](../../deployments/sepolia-426942/README.md)
+for the running Swarm network and settlement checks.
 
 **Scope.** Start and check the packaged Composer, proof signer and Lighthouse for
 an L2 whose L1 is a public Ethereum network, using
@@ -21,11 +22,12 @@ does not provide an in-place migration.
 (`deployments.env` and `datadir/genesis.json` must already exist), explorers and
 monitoring. Registration is irreversible: rehearse it on Hoodi first.
 
-**Verification status.** Static checks only: Compose rendering
+**Compose verification.** Static checks only: Compose rendering
 (`scripts/ci/tests/test_ethereum_config.py`,
 `scripts/check-settlement-policy-config.py`), the embedded-L1 and signer network
 selection unit tests, and builder acceptance probes (2026-10-02). Not yet run
-against a synced Ethereum node; no settlement on Ethereum has been observed.
+against a synced Ethereum node with this Compose file. The separate Swarm
+deployment has settled on Sepolia.
 
 For a Composer using independent provers, follow the [remote prover setup](attestation-quorum.md#share-a-pool-of-remote-provers). On Linux, set `COMPOSE_FILE=docker-compose.ethereum-node.yml:docker-compose.remote-provers.yml` in the stack’s `.env` so the commands below select the Composer-only stack.
 

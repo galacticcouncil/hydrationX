@@ -81,6 +81,12 @@ class SecretScanTest(unittest.TestCase):
                 "crates/eez-proof-signer/tests/fixtures/native-osaka-changing-static/identity.json"]),
             ("Version-11 Osaka lookup fixture verification key", "vkey", [
                 "crates/eez-proof-signer/tests/fixtures/native-osaka-lookup/identity.json"]),
+            ("Sepolia 426942 attester 1 verification key", "EEZ_VKEY", [
+                "deploy/swarm/sepolia/live/sync.yml", "deploy/swarm/sepolia/live/signers.yml"]),
+            ("Sepolia 426942 attester 2 verification key", "EEZ_VKEY", [
+                "deploy/swarm/sepolia/live/signers.yml"]),
+            ("Sepolia 426942 attester 3 verification key", "EEZ_VKEY", [
+                "deploy/swarm/sepolia/live/signers.yml"]),
         ])
         for description, field, paths in verification_key_fixtures:
             regexes = rules[description]["regexes"]

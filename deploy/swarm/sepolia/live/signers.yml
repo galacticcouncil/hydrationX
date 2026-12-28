@@ -1,0 +1,144 @@
+version: '3.8'
+services:
+  signer-1:
+    image: __SIGNER_IMAGE__
+    entrypoint: &entrypoint
+    - sh
+    - /run-signer.sh
+    networks: &networks
+    - sync
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: '3'
+    deploy: &deploy
+      replicas: 1
+      placement:
+        constraints:
+        - node.id == __NODE_ID__
+      restart_policy:
+        condition: on-failure
+        delay: 15s
+        max_attempts: 3
+      resources:
+        limits:
+          cpus: '8'
+          memory: 5G
+      update_config:
+        order: stop-first
+    stop_grace_period: 2m
+    configs: &configs
+    - source: start
+      target: /run-signer.sh
+    - source: genesis
+      target: /out/l2-genesis.json
+    environment:
+      EEZ_REGISTRY_ADDRESS: '0x4cb384e37d38a4b14ff3d2c294e43f17a8c1a626'
+      EEZ_REGISTRY_DEPLOY_BLOCK: '12397666'
+      EEZ_ROLLUP_MANAGER_ADDRESS: '0x8c7d69fdea635235a0bbade49d31177135ea1e50'
+      EEZ_ROLLUP_ID: '1'
+      EEZL2_ADDRESS: '0x4B2760F84B83d6b3829E30A7573B0172B6d6402C'
+      EEZ_L2_SYSTEM_ADDRESS: '0xffffFFFfFFffffffffffffffFfFFFfffFFFfFFfE'
+      EEZ_INITIAL_BLOCK_HASH: '0xae3d4ebae5199b4a1adf88421b01d8cf66b0b818f147c4324960b6783a87c790'
+      EEZ_L2_GENESIS_STATE_ROOT: '0x089a2f11773377cfb43a61ddd262d33306446540a83a2cf1ce8dbd250a42111f'
+      EEZ_L2_GENESIS_PATH: /out/l2-genesis.json
+      EEZ_PROOF_SYSTEM_KIND: real
+      EEZ_ATTESTER_ADDRESS: '0xde5f9c2bfb6a735d649827b72f342fbb4fc980e0'
+      EEZ_ECDSA_PROOF_SYSTEM_ADDRESS: '0xf95e5909dc3c4e0676ca15091f422b54bf15f3bc'
+      EEZ_PROOF_SYSTEM: '0xf95e5909dc3c4e0676ca15091f422b54bf15f3bc'
+      EEZ_VKEY: '0xb9803c4d0637238927123080b69ad3cf0c71ebefb0edae79cd35ca3a466caf76'
+      RUST_LOG: info
+    secrets:
+    - source: signer-1
+      target: role
+    - source: signer-1-tls
+      target: tls
+  signer-2:
+    image: __SIGNER_IMAGE__
+    entrypoint: *entrypoint
+    networks: *networks
+    logging: *logging
+    deploy: *deploy
+    stop_grace_period: 2m
+    configs: *configs
+    environment:
+      EEZ_REGISTRY_ADDRESS: '0x4cb384e37d38a4b14ff3d2c294e43f17a8c1a626'
+      EEZ_REGISTRY_DEPLOY_BLOCK: '12397666'
+      EEZ_ROLLUP_MANAGER_ADDRESS: '0x8c7d69fdea635235a0bbade49d31177135ea1e50'
+      EEZ_ROLLUP_ID: '1'
+      EEZL2_ADDRESS: '0x4B2760F84B83d6b3829E30A7573B0172B6d6402C'
+      EEZ_L2_SYSTEM_ADDRESS: '0xffffFFFfFFffffffffffffffFfFFFfffFFFfFFfE'
+      EEZ_INITIAL_BLOCK_HASH: '0xae3d4ebae5199b4a1adf88421b01d8cf66b0b818f147c4324960b6783a87c790'
+      EEZ_L2_GENESIS_STATE_ROOT: '0x089a2f11773377cfb43a61ddd262d33306446540a83a2cf1ce8dbd250a42111f'
+      EEZ_L2_GENESIS_PATH: /out/l2-genesis.json
+      EEZ_PROOF_SYSTEM_KIND: real
+      EEZ_ATTESTER_ADDRESS: '0x86a1b5a043f9cffc8247ff473e416d9014b7657e'
+      EEZ_ECDSA_PROOF_SYSTEM_ADDRESS: '0xa678e150a0c22abf86ce7cac36f0eeadb6162723'
+      EEZ_PROOF_SYSTEM: '0xa678e150a0c22abf86ce7cac36f0eeadb6162723'
+      EEZ_VKEY: '0x0710ef7161816c485511210003ab717ee4dd5646659bf50f5babcaf0731694a8'
+      RUST_LOG: info
+    secrets:
+    - source: signer-2
+      target: role
+    - source: signer-2-tls
+      target: tls
+  signer-3:
+    image: __SIGNER_IMAGE__
+    entrypoint: *entrypoint
+    networks: *networks
+    logging: *logging
+    deploy: *deploy
+    stop_grace_period: 2m
+    configs: *configs
+    environment:
+      EEZ_REGISTRY_ADDRESS: '0x4cb384e37d38a4b14ff3d2c294e43f17a8c1a626'
+      EEZ_REGISTRY_DEPLOY_BLOCK: '12397666'
+      EEZ_ROLLUP_MANAGER_ADDRESS: '0x8c7d69fdea635235a0bbade49d31177135ea1e50'
+      EEZ_ROLLUP_ID: '1'
+      EEZL2_ADDRESS: '0x4B2760F84B83d6b3829E30A7573B0172B6d6402C'
+      EEZ_L2_SYSTEM_ADDRESS: '0xffffFFFfFFffffffffffffffFfFFFfffFFFfFFfE'
+      EEZ_INITIAL_BLOCK_HASH: '0xae3d4ebae5199b4a1adf88421b01d8cf66b0b818f147c4324960b6783a87c790'
+      EEZ_L2_GENESIS_STATE_ROOT: '0x089a2f11773377cfb43a61ddd262d33306446540a83a2cf1ce8dbd250a42111f'
+      EEZ_L2_GENESIS_PATH: /out/l2-genesis.json
+      EEZ_PROOF_SYSTEM_KIND: real
+      EEZ_ATTESTER_ADDRESS: '0x9fdfdd24b13257cfa0ae157cbfa5dc0ab2c367c3'
+      EEZ_ECDSA_PROOF_SYSTEM_ADDRESS: '0xe217a1ccabf201858041fd7e28c790a5b27c2c4c'
+      EEZ_PROOF_SYSTEM: '0xe217a1ccabf201858041fd7e28c790a5b27c2c4c'
+      EEZ_VKEY: '0xdf7a24119e81b240045aa91a5d7e39f4e87a589f72b455d7de3029775a4b27c2'
+      RUST_LOG: info
+    secrets:
+    - source: signer-3
+      target: role
+    - source: signer-3-tls
+      target: tls
+networks:
+  sync:
+    external: true
+    name: eez-sepolia-sync_default
+secrets:
+  signer-1:
+    external: true
+    name: eez-sepolia-426942-signer-1
+  signer-1-tls:
+    external: true
+    name: eez-sepolia-426942-signer-1-tls
+  signer-2:
+    external: true
+    name: eez-sepolia-426942-signer-2
+  signer-2-tls:
+    external: true
+    name: eez-sepolia-426942-signer-2-tls
+  signer-3:
+    external: true
+    name: eez-sepolia-426942-signer-3
+  signer-3-tls:
+    external: true
+    name: eez-sepolia-426942-signer-3-tls
+configs:
+  genesis:
+    external: true
+    name: eez-sepolia-426942-genesis-072a589677
+  start:
+    external: true
+    name: eez-sepolia-426942-start-95bedcbe68

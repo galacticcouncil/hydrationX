@@ -11,6 +11,11 @@ It runs an Ethereum L2 where contracts on L1 and L2 can call each other.
 | [devnet](#run-devnet-native) | Test an app against a local copy of Lark state | One native L2 process, no settlement |
 | [localnet](#run-localnet-docker-swarm) | Test contracts, cross-chain calls, governance and settlement from genesis | Full L1 and L2 on your Docker Swarm |
 | [Lark](#connect-to-lark) | Test with teammates on persistent shared chains | Hosted L1 and L2 with Blockscout |
+| [Sepolia](deployments/sepolia-426942/README.md) | Test against public Ethereum Sepolia | hydrationX L2 (`426942`) with 2-of-3 settlement on Sepolia |
+
+For **hydrationX Sepolia**, add `https://testnet-rpc.x.hydration.cloud` to your wallet
+with chain ID `426942` and currency symbol `ETH`. Browse [Blockscout](https://testnet-explorer.x.hydration.cloud)
+or see [how to fund an L2 address](deployments/sepolia-426942/README.md).
 
 ## Connect to Lark
 
@@ -22,7 +27,7 @@ Both networks use test ETH.
 | hydrationX L2 | `696969` | `https://rpc.eez.lark.hydration.cloud` | [L2 Blockscout](https://explorer.eez.lark.hydration.cloud) |
 | Lark L1 | `686868` | `https://rpc-l1.eez.lark.hydration.cloud` | [L1 Blockscout](https://explorer-l1.eez.lark.hydration.cloud) |
 
-Team members can find their [test wallet in Garden](https://github.com/galacticcouncil/garden/tree/main/eez/tesnet/accounts)
+Team members can find their [test wallet in Garden](https://github.com/galacticcouncil/garden/tree/main/eez/testnet/accounts)
 (private). The same address has separate balances on L1 and L2.
 
 Use Foundry’s `cast` to check the connection.

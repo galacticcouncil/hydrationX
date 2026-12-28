@@ -16,8 +16,8 @@ They run the same [core services](#services-and-interfaces). Lark adds an HTTPS 
 [Governance](#l1-governance), [reserves](#operational-funding) and
 [recovery](#credentials-and-recovery) apply to both.
 
-For public Ethereum, see [Sepolia L1 sync](#sepolia-l1-sync). This prepares
-the execution and consensus databases independently of rollup deployment.
+For public Ethereum, see the [live Sepolia rollup](../../deployments/sepolia-426942/README.md)
+and [operator checks](#sepolia-l1-sync).
 
 ## Run, check and stop
 
@@ -127,7 +127,7 @@ and restart recovery have separate [Kurtosis tests](../../testing/kurtosis/READM
 ## Lark operation
 
 Use the operator checkout and its matching state under `~/.config/eez-lark/`.
-Set `LARK_SWARMPIT_URL` to the direct HTTPS origin. The [private operator guide](https://github.com/galacticcouncil/garden/tree/main/eez/tesnet)
+Set `LARK_SWARMPIT_URL` to the direct HTTPS origin. The [private operator guide](https://github.com/galacticcouncil/garden/tree/main/eez/testnet)
 lists the admin URL and access requirements.
 
 ```sh
@@ -166,7 +166,7 @@ python3 scripts/lark-swarmpit.py upgrade-node --url "$LARK_SWARMPIT_URL" \
 ## Shared Ethereum test wallets
 
 Lark uses **22 independent test wallets**. The private
-[Garden account list](https://github.com/galacticcouncil/garden/tree/main/eez/tesnet/accounts)
+[Garden account list](https://github.com/galacticcouncil/garden/tree/main/eez/testnet/accounts)
 records assignments, initial funding and import instructions. Each person uses
 the same address on both chains. Keep operator accounts separate.
 
@@ -385,6 +385,22 @@ Docker keeps three 20 MiB logs per runtime task. Use Swarmpit on Lark and
 
 ## Sepolia L1 sync
 
+**Chain 426942 is live.** Use `https://testnet-rpc.x.hydration.cloud` for L2
+and [Blockscout](https://testnet-explorer.x.hydration.cloud) to browse it.
+The [live stack files](sepolia/live/) describe
+the current services. Composer owns the execution database. Never run
+standalone Reth against that volume at the same time. For routine checks
+use only `status` and `check` below. The latter follows the change from
+standalone Reth to Composer's L1 front. It checks L1 readiness. Verify
+[L2 settlement](../../deployments/sepolia-426942/README.md#verify-settlement) separately.
+
+```sh
+python3 scripts/sepolia-swarmpit.py status
+python3 scripts/sepolia-swarmpit.py check
+```
+
+### Bootstrap a fresh L1 database
+
 The [sync stack](sepolia/sync.yml) runs Reth 2.11.0 and Lighthouse 8.3.3 on
 Sepolia (11155111). There is no validator, signer, funded wallet or L2 in this
 stack. It publishes no ports. Both clients use outbound peers.
@@ -397,12 +413,10 @@ private `~/.config/eez-sepolia/` operator directory (mode 700).
 ```sh
 python3 scripts/sepolia-swarmpit.py render --node-id "$X_DATA_NODE" | docker stack config -c -
 python3 scripts/sepolia-swarmpit.py bootstrap --node-id "$X_DATA_NODE"
-python3 scripts/sepolia-swarmpit.py status
-python3 scripts/sepolia-swarmpit.py check
 ```
 
 `status` lists task states. `check` runs a disposable job on the private overlay.
-Exit 20 means both clients have peers and are still syncing. When Reth reports
+Exit 20 means sync is in progress. When Reth reports
 a pipeline checkpoint, the command prints the stage and height rounded down
 to 500,000 blocks. This measures progress within that stage. Exit 0 requires
 a recent head, finality past the pruning boundary and a non-optimistic beacon.
@@ -469,7 +483,7 @@ alone cannot migrate a chain or replay old settlement calldata. See the
 | `common/funding.json` | Reserve targets, fee cap and subsidy budget |
 | `localnet/network.yml`, `lark/network.yml` | Identities, placement and enabled components |
 | `localnet/`, `lark/` | Docker/Swarmpit adapters, credentials and tests |
-| `sepolia/` | Private L1 sync stack and readiness probe |
+| `sepolia/` | Sepolia bootstrap, readiness probe and live stack definitions |
 
 To check a template or run the Swarm tests, use the commands below.
 

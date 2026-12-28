@@ -1,0 +1,306 @@
+version: '3.8'
+services:
+  postgres:
+    image: postgres:17-bookworm@sha256:3645570cccdfa447589da9f57dd740faa29b30938e861289a5574b6ca6b03826
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres-password
+    secrets:
+    - source: postgres_password
+      target: postgres-password
+    - source: l2_password
+      target: l2-db-password
+    configs:
+    - source: postgres_init_v1
+      target: /docker-entrypoint-initdb.d/10-explorers.sh
+      mode: 365
+    volumes:
+    - postgres:/var/lib/postgresql/data
+    networks:
+    - explorers
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: '3'
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U postgres -d postgres
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    stop_grace_period: 1m
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+        - node.id == __NODE_ID__
+      update_config:
+        order: stop-first
+      rollback_config:
+        order: stop-first
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 1G
+        reservations:
+          cpus: '0.10'
+          memory: 128M
+  verifier:
+    image: ghcr.io/blockscout/smart-contract-verifier@sha256:c9e4e022ba2b1cc24fe70e581d835e873c6c374545b3a0fd209e16ff03f93d78
+    environment:
+      SMART_CONTRACT_VERIFIER__SERVER__HTTP__ADDR: 0.0.0.0:8050
+      SMART_CONTRACT_VERIFIER__VYPER__ENABLED: 'false'
+    networks:
+    - explorers
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: '3'
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+        - node.id == __NODE_ID__
+      update_config:
+        order: stop-first
+      rollback_config:
+        order: stop-first
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 3G
+        reservations:
+          cpus: '0.05'
+          memory: 64M
+  hydrationx-blockscout:
+    image: ghcr.io/cl0w5/eez-rollupx-lark-explorer-backend@sha256:599a4585913e314f1de9833702cb38f184fde338fcb1782d29bf8043ae6ac4cc
+    entrypoint:
+    - sh
+    - /explorer-start.sh
+    configs:
+    - source: backend_start_v1
+      target: /explorer-start.sh
+    - source: genesis
+      target: /out/l2-genesis.json
+    - source: complete
+      target: /out/deployment-complete
+    - source: checksum
+      target: /out/deployment.sha256
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: '3'
+    networks:
+    - explorers
+    - sync
+    stop_grace_period: 2m
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+        - node.id == __NODE_ID__
+      update_config:
+        order: stop-first
+      rollback_config:
+        order: stop-first
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 2G
+        reservations:
+          cpus: '0.10'
+          memory: 256M
+    environment:
+      ETHEREUM_JSONRPC_VARIANT: geth
+      APPLICATION_MODE: all
+      PORT: '4000'
+      API_V2_ENABLED: 'true'
+      ECTO_SSL_MODE: disable
+      DISABLE_FILE_LOGGING: 'true'
+      DISABLE_MARKET: 'true'
+      NFT_MEDIA_HANDLER_ENABLED: 'false'
+      INDEXER_DISABLE_PENDING_TRANSACTIONS_FETCHER: 'true'
+      INDEXER_CATCHUP_BLOCKS_BATCH_SIZE: '25'
+      INDEXER_CATCHUP_BLOCKS_CONCURRENCY: '2'
+      INDEXER_INTERNAL_TRANSACTIONS_CONCURRENCY: '2'
+      INDEXER_RECEIPTS_CONCURRENCY: '2'
+      INDEXER_COIN_BALANCES_CONCURRENCY: '2'
+      INDEXER_BLOCK_REWARD_CONCURRENCY: '2'
+      POOL_SIZE: '10'
+      POOL_SIZE_API: '5'
+      ERL_FLAGS: +S 2:2
+      CHAIN_SPEC_PROCESSING_DELAY: 1s
+      MICROSERVICE_SC_VERIFIER_ENABLED: 'true'
+      MICROSERVICE_SC_VERIFIER_URL: http://verifier:8050/
+      MICROSERVICE_SC_VERIFIER_TYPE: sc_verifier
+      EXPLORER_CHAIN: l2
+      CHAIN_ID: '426942'
+      ETHEREUM_JSONRPC_HTTP_URL: http://execution:18688
+      ETHEREUM_JSONRPC_TRACE_URL: http://execution:18688
+      CHAIN_SPEC_PATH: /out/l2-genesis.json
+    secrets:
+    - source: l2_password
+      target: db-password
+    - source: l2_web_secret
+      target: web-secret
+    volumes:
+    - l2_cache:/app/dets
+  hydrationx-web:
+    image: ghcr.io/cl0w5/eez-rollupx-lark-explorer-frontend@sha256:165a41db14f5975a8566c8060b61f7a9ca8ebf6e899623be2fde973f534e7e43
+    command:
+    - bash
+    - /browser.sh
+    configs:
+    - source: browser_v1
+      target: /browser.sh
+    networks:
+    - explorers
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: '3'
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+        - node.id == __NODE_ID__
+      update_config:
+        order: stop-first
+      rollback_config:
+        order: stop-first
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 768M
+        reservations:
+          cpus: '0.05'
+          memory: 128M
+    environment:
+      HOSTNAME: 0.0.0.0
+      PORT: '3000'
+      NEXT_PUBLIC_API_PROTOCOL: http
+      NEXT_PUBLIC_API_WEBSOCKET_PROTOCOL: ws
+      NEXT_PUBLIC_USE_NEXT_JS_PROXY: 'true'
+      NEXT_PUBLIC_APP_PROTOCOL: http
+      NEXT_PUBLIC_APP_HOST: localhost
+      NEXT_PUBLIC_NETWORK_CURRENCY_NAME: Test Ether
+      NEXT_PUBLIC_NETWORK_CURRENCY_SYMBOL: ETH
+      NEXT_PUBLIC_NETWORK_CURRENCY_DECIMALS: '18'
+      NEXT_PUBLIC_IS_TESTNET: 'true'
+      NEXT_PUBLIC_HAS_BEACON_CHAIN: 'false'
+      NEXT_PUBLIC_WEB3_WALLETS: none
+      NEXT_PUBLIC_API_HOST: hydrationx-blockscout:4000
+      NEXT_PUBLIC_NETWORK_ID: '426942'
+      NEXT_PUBLIC_NETWORK_NAME: hydrationX Testnet
+      NEXT_PUBLIC_NETWORK_SHORT_NAME: hydrationX
+      NEXT_PUBLIC_VIEWS_BLOCK_HIDDEN_FIELDS: '["burnt_fees"]'
+      NEXT_PUBLIC_VIEWS_TX_HIDDEN_FIELDS: '["burnt_fees"]'
+      NEXT_PUBLIC_NETWORK_RPC_URL: https://testnet-rpc.x.hydration.cloud
+  hydrationx-gateway:
+    image: nginx@sha256:4a73073bd557c65b759505da037898b61f1be6cbcc3c2c3aeac22d2a470c1752
+    configs:
+    - source: gateway_v2
+      target: /etc/nginx/templates/nginx.conf.template
+    networks:
+    - explorers
+    - gateway
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: '3'
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+        - node.id == __NODE_ID__
+      update_config:
+        order: stop-first
+      rollback_config:
+        order: stop-first
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 128M
+        reservations:
+          cpus: '0.01'
+          memory: 8M
+      labels:
+        traefik.enable: 'true'
+        traefik.docker.network: gateway
+        traefik.http.services.eez-sepolia-426942-explorer.loadbalancer.server.port: '8080'
+        traefik.http.routers.eez-sepolia-426942-explorer.rule: Host(`testnet-explorer.x.hydration.cloud`)
+        traefik.http.routers.eez-sepolia-426942-explorer.service: eez-sepolia-426942-explorer
+        traefik.http.routers.eez-sepolia-426942-explorer.tls: 'true'
+        traefik.http.routers.eez-sepolia-426942-explorer.tls.certresolver: myresolver
+    environment:
+      EXPLORER_API_HOST: hydrationx-blockscout
+      EXPLORER_WEB_HOST: hydrationx-web
+      NGINX_ENVSUBST_OUTPUT_DIR: /etc/nginx
+configs:
+  backend_start_v1:
+    external: true
+    name: eez-sepolia-426942-exp-backend-start-v1-bcce5d585a
+  postgres_init_v1:
+    external: true
+    name: eez-sepolia-426942-exp-postgres-init-v1-670b7f6037
+  browser_v1:
+    external: true
+    name: eez-sepolia-426942-exp-browser-v1-616722ee18
+  gateway_v2:
+    external: true
+    name: eez-sepolia-426942-exp-gateway-v2-616934f5da
+  complete:
+    external: true
+    name: eez-sepolia-426942-exp-complete-516880ee5f
+  checksum:
+    external: true
+    name: eez-sepolia-426942-exp-checksum-70aa13866a
+  genesis:
+    external: true
+    name: eez-sepolia-426942-genesis-072a589677
+volumes:
+  postgres:
+    external: true
+    name: eez-sepolia-426942-explorer-postgres
+  l2_cache:
+    external: true
+    name: eez-sepolia-426942-explorer-cache
+networks:
+  sync:
+    external: true
+    name: eez-sepolia-sync_default
+  explorers:
+    driver: overlay
+  gateway:
+    external: true
+    name: gateway
+secrets:
+  postgres_password:
+    external: true
+    name: eez-sepolia-426942-explorer-postgres-password
+  l2_password:
+    external: true
+    name: eez-sepolia-426942-explorer-l2-password
+  l2_web_secret:
+    external: true
+    name: eez-sepolia-426942-explorer-l2-web-secret

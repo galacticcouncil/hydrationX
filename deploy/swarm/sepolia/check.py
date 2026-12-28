@@ -1,5 +1,6 @@
 """One-shot probe on the private Sepolia overlay. Exit codes also work without logs."""
 import json
+import os
 import sys
 import time
 import urllib.request
@@ -12,7 +13,9 @@ def get(path):
 
 def rpc(method, params=None):
     data = json.dumps(dict(jsonrpc="2.0", method=method, params=params or [], id=1)).encode()
-    req = urllib.request.Request("http://execution:8545", data, {"Content-Type": "application/json"})
+    # Composer keeps its embedded Reth HTTP listener on loopback.
+    port = 18999 if os.environ.get("CHECK_COMPOSER") == "1" else 8545
+    req = urllib.request.Request(f"http://execution:{port}", data, {"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=10) as r:
         return json.load(r)["result"]
 
@@ -22,12 +25,14 @@ def check():
         return 11
     if int(get("config/spec")["DEPOSIT_CHAIN_ID"]) != 11155111:
         return 12
-    peers = int(rpc("net_peerCount"), 16)
+    # The Composer front only forwards eth_* methods. Check its fresh execution
+    # head and finalized block below. Standalone Reth also exposes peer counts.
+    peers = None if os.environ.get("CHECK_COMPOSER") == "1" else int(rpc("net_peerCount"), 16)
     consensus = int(get("node/peer_count")["connected"])
     beacon = get("node/syncing")
     progress = rpc("eth_syncing")
     print("peers", peers, consensus, "beacon", beacon, "execution", progress, flush=True)
-    if not peers:
+    if peers == 0:
         return 13
     if not consensus:
         return 14

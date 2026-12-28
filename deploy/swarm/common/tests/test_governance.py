@@ -1,4 +1,4 @@
-"""Deployment barriers and stable release identity for both Swarm profiles."""
+"""Deployment barriers and stable release identity for Swarm networks."""
 import json
 from pathlib import Path
 import sys
@@ -34,6 +34,25 @@ class GovernanceTest(unittest.TestCase):
         d.rehearse = Mock(side_effect=lambda: d.state.update(rehearsed=True))
         d.tx = Mock()
         d.check = Mock(return_value='ok')
+
+    def test_sepolia_rehearses_both_emergency_actions_without_waiting_a_day(self):
+        d = self.d
+        d.chain = 11155111
+        d.l2, d.delay, d.notice, d.cancel, d.budget = gov.NETWORKS[d.chain]
+        self.assertEqual((d.l2, d.delay, d.notice, d.cancel, d.budget),
+                         (426942, 86400, 604800, 3600, 1800))
+        d.state = dict(domain='domain', executor='executor')
+        d.call = Mock(return_value='operation')
+        d.number = Mock(side_effect=[3, 2])
+        d.committee_call = Mock(return_value={'hash': 'tx'})
+        d.remote = Mock(return_value={'logs': [
+            {'address': 'executor', 'topics': ['domain', 'operation']}]})
+        gov.Deployment.rehearse(d)
+        self.assertEqual([call.args[0] for call in d.tx.call_args_list],
+                         ['queue-fast-track', 'queue-veto'])
+        self.assertEqual([call.args[0] for call in d.committee_call.call_args_list],
+                         ['fast-track', 'veto'])
+        self.assertTrue(d.state['rehearsed'])
 
     def test_exact_v0_encoding_and_field_order(self):
         manifest = dict(signer_sha256='3'*64, genesis_sha256='2'*64, composer_sha256='1'*64)

@@ -128,16 +128,25 @@ def status(api):
     return result
 
 
+def check_environment(spec):
+    execution = spec["services"]["execution"]
+    port = execution.get("environment", {}).get("EEZ_L1_XCHAIN_PORT")
+    require(port in (None, "18999"), "unexpected Sepolia Composer front")
+    return {"CHECK_COMPOSER": "1" if port else "0"}
+
+
 def check(api):
     """Run on the stack's private network without exposing either API."""
     services = status(api)
     require(len(services) == 2 and all(tasks.count("running") == 1 for tasks in services.values()),
             "both Sepolia clients must be running")
     name = STACK + "-check-" + secrets.token_hex(6)
+    live = yaml.safe_load(api.get(f"stacks/{STACK}/file")["spec"]["compose"])
     spec = {"version": "3.8", "networks": {"sync": {"external": True, "name": STACK + "_default"}},
             "services": {"probe": {
                 "image": "python@sha256:8f4d8ec8d5b2dfa4e337d6d8daf296a1f71203635ba2a1986873e3f617ec8391",
                 "networks": ["sync"], "entrypoint": ["python3", "-c", (ROOT / "check.py").read_text()],
+                "environment": check_environment(live),
                 "logging": {"driver": "json-file", "options": {"max-size": "1m", "max-file": "1"}},
                 "deploy": {"replicas": 1, "restart_policy": {"condition": "none"},
                            "resources": {"limits": {"cpus": "0.5", "memory": "128M"}}}}}}

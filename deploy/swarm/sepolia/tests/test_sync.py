@@ -1,4 +1,6 @@
 import importlib.util
+import io
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -40,6 +42,14 @@ class SyncTest(unittest.TestCase):
 
     def bootstrap(self):
         sep.bootstrap(self.api, NODE, self.directory)
+
+    def test_check_uses_composer_front_after_handoff(self):
+        self.assertEqual(sep.check_environment(sep.render(NODE)), {"CHECK_COMPOSER": "0"})
+        spec = sep.yaml.safe_load((sep.ROOT / 'live/sync.yml').read_text())
+        self.assertEqual(sep.check_environment(spec), {"CHECK_COMPOSER": "1"})
+        spec["services"]["execution"]["environment"]["EEZ_L1_XCHAIN_PORT"] = "9000"
+        with self.assertRaisesRegex(sep.PreflightError, "unexpected Sepolia Composer"):
+            sep.check_environment(spec)
 
     def test_isolated_sync(self):
         stack = sep.render(NODE)
@@ -89,6 +99,16 @@ probe = importlib.util.module_from_spec(probe_spec)
 probe_spec.loader.exec_module(probe)
 
 
+class TransportTest(unittest.TestCase):
+    def test_execution_url_matches_current_writer(self):
+        from unittest.mock import patch
+        for mode, port in (("0", 8545), ("1", 18999)):
+            with self.subTest(mode=mode), patch.dict(os.environ, CHECK_COMPOSER=mode), \
+                    patch.object(probe.urllib.request, 'urlopen', return_value=io.BytesIO(b'{"result":false}')) as fetch:
+                self.assertIs(probe.rpc("eth_syncing"), False)
+                self.assertEqual(fetch.call_args.args[0].full_url, f"http://execution:{port}")
+
+
 class CheckTest(unittest.TestCase):
     def setUp(self):
         from unittest.mock import patch
@@ -107,6 +127,17 @@ class CheckTest(unittest.TestCase):
         self.enterContext(patch.object(probe, 'rpc', reply))
         self.enterContext(patch.object(probe.time, 'time', return_value=1010))
         self.enterContext(patch('builtins.print'))
+
+    def test_composer_front_only_forwards_eth_methods(self):
+        from unittest.mock import patch
+        del self.methods['net_peerCount']
+        with patch.dict(os.environ, CHECK_COMPOSER="1"):
+            self.assertEqual(probe.check(), 0)
+            self.beacon['is_optimistic'] = True
+            self.assertEqual(probe.check(), 20)
+            self.beacon['is_optimistic'] = False
+            self.blocks['latest']['timestamp'] = '0x1'
+            self.assertEqual(probe.check(), 21)
 
     def test_ready_requires_fresh_head_and_finality(self):
         self.assertEqual(probe.check(), 0)

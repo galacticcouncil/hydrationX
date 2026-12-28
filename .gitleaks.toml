@@ -197,6 +197,28 @@ paths = ['''^crates/eez-proof-signer/tests/fixtures/native-osaka-lookup/identity
 regexTarget = "secret"
 regexes = ['''^(0x)?3cabfd7fadc9a1f2736cdd06e84595fe5610391e4a06a2f1a21e5c3f4a525e16$''']
 
+# Chain 426942 registration commits to these public network and attester hashes.
+[[allowlists]]
+description = "Sepolia 426942 attester 1 verification key"
+condition = "AND"
+paths = ['''^deploy/swarm/sepolia/live/(sync|signers)\.yml$''']
+regexTarget = "secret"
+regexes = ['''^(0x)?b9803c4d0637238927123080b69ad3cf0c71ebefb0edae79cd35ca3a466caf76$''']
+
+[[allowlists]]
+description = "Sepolia 426942 attester 2 verification key"
+condition = "AND"
+paths = ['''^deploy/swarm/sepolia/live/signers\.yml$''']
+regexTarget = "secret"
+regexes = ['''^(0x)?0710ef7161816c485511210003ab717ee4dd5646659bf50f5babcaf0731694a8$''']
+
+[[allowlists]]
+description = "Sepolia 426942 attester 3 verification key"
+condition = "AND"
+paths = ['''^deploy/swarm/sepolia/live/signers\.yml$''']
+regexTarget = "secret"
+regexes = ['''^(0x)?df7a24119e81b240045aa91a5d7e39f4e87a589f72b455d7de3029775a4b27c2$''']
+
 # RFC 6455 section 1.3 public handshake nonce, copied verbatim by Reth v2.11.
 # https://www.rfc-editor.org/rfc/rfc6455.html#section-1.3
 [[allowlists]]

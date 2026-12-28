@@ -1,0 +1,200 @@
+version: '3.8'
+services:
+  execution:
+    image: __NODE_IMAGE__
+    entrypoint:
+    - sh
+    - /sync.sh
+    - sh
+    - /composer.sh
+    command: []
+    volumes:
+    - execution:/data
+    - l2:/l2
+    secrets:
+    - source: jwt
+      target: engine-jwt
+    - source: client
+      target: tls
+    - source: operator
+      target: role
+    configs:
+    - source: guard
+      target: /sync.sh
+    - source: composer
+      target: /composer.sh
+    - source: genesis
+      target: /out/l2-genesis.json
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: '3'
+    stop_grace_period: 3m
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+        - node.id == __NODE_ID__
+      update_config:
+        order: stop-first
+        failure_action: pause
+        monitor: 45s
+      rollback_config:
+        order: stop-first
+      restart_policy:
+        condition: on-failure
+        delay: 20s
+        max_attempts: 3
+        window: 10m
+      resources:
+        limits:
+          memory: 48G
+          cpus: '18'
+        reservations:
+          cpus: '2'
+          memory: 8G
+    environment:
+      EEZ_REGISTRY_ADDRESS: '0x4cb384e37d38a4b14ff3d2c294e43f17a8c1a626'
+      EEZ_REGISTRY_DEPLOY_BLOCK: '12397666'
+      EEZ_ROLLUP_MANAGER_ADDRESS: '0x8c7d69fdea635235a0bbade49d31177135ea1e50'
+      EEZ_ROLLUP_ID: '1'
+      EEZL2_ADDRESS: '0x4B2760F84B83d6b3829E30A7573B0172B6d6402C'
+      EEZ_L2_SYSTEM_ADDRESS: '0xffffFFFfFFffffffffffffffFfFFFfffFFFfFFfE'
+      EEZ_INITIAL_BLOCK_HASH: '0xae3d4ebae5199b4a1adf88421b01d8cf66b0b818f147c4324960b6783a87c790'
+      EEZ_L2_GENESIS_STATE_ROOT: '0x089a2f11773377cfb43a61ddd262d33306446540a83a2cf1ce8dbd250a42111f'
+      EEZ_L2_GENESIS_PATH: /out/l2-genesis.json
+      EEZ_PROOF_SYSTEM_KIND: real
+      EEZ_ATTESTER_ADDRESS: '0xde5f9c2bfb6a735d649827b72f342fbb4fc980e0'
+      EEZ_ECDSA_PROOF_SYSTEM_ADDRESS: '0xf95e5909dc3c4e0676ca15091f422b54bf15f3bc'
+      EEZ_PROOF_SYSTEM: '0xf95e5909dc3c4e0676ca15091f422b54bf15f3bc'
+      EEZ_VKEY: '0xb9803c4d0637238927123080b69ad3cf0c71ebefb0edae79cd35ca3a466caf76'
+      EEZ_PROVERS: https://signer-1:50061=0xde5f9c2bfb6a735d649827b72f342fbb4fc980e0=0xf95e5909dc3c4e0676ca15091f422b54bf15f3bc,https://signer-2:50061=0x86a1b5a043f9cffc8247ff473e416d9014b7657e=0xa678e150a0c22abf86ce7cac36f0eeadb6162723,https://signer-3:50061=0x9fdfdd24b13257cfa0ae157cbfa5dc0ab2c367c3=0xe217a1ccabf201858041fd7e28c790a5b27c2c4c
+      EEZ_L1_CHAIN: sepolia
+      EEZ_L1_CHAIN_ID: '11155111'
+      EEZ_L1_HTTP_PORT: '8545'
+      EEZ_L1_AUTH_PORT: '8551'
+      EEZ_L1_P2P_PORT: '30303'
+      EEZ_L1_DATADIR: /data
+      EEZ_L1_JWT_SECRET: /run/secrets/engine-jwt
+      EEZ_L1_RPC_URL: http://127.0.0.1:8545
+      EEZ_L1_BEACON_URL: http://beacon:5052/
+      EEZ_L1_BUILDER_RPC_URL: https://builder-sepolia.nflaig.dev/rpc
+      EEZ_L1_BLOB_SIDECAR_ENCODING: eip7594
+      EEZ_L1_ROLLUP_ID: '0'
+      EEZ_CROSS_CHAIN_SOURCE_CHAIN_IDS: '11155111'
+      EEZ_L2_RPC_URL: http://127.0.0.1:18688
+      EEZ_L2_DATADIR: /l2
+      EEZ_L2_FEE_RECIPIENT: '0x22fc3376b911a04a4ec8894f8b072f2d91f9ecff'
+      EEZ_L1_XCHAIN_PORT: '18999'
+      EEZ_L2_XCHAIN_PORT: '18998'
+      EEZ_XCHAIN_BIND_ADDR: 0.0.0.0
+      EEZ_WITNESS_DB_PATH: /l2/witnesses
+      EEZ_FEES_L1_TO_L2_ENABLED: 'false'
+      EEZ_FEES_L2_TO_L1_ENABLED: 'false'
+      EEZ_L1_BLOCK_TIME_MS: '12000'
+      EEZ_L2_BLOCK_TIME_MS: '2000'
+      EEZ_MAX_USER_TXS_PER_BUNDLE: auto
+      EEZ_MAX_SPECULATIVE_DEPTH: '0'
+      EEZ_PROOF_TIME_MS: '1500'
+      EEZ_SUBMISSION_SLACK_MS: '1000'
+      EEZ_BUNDLE_SUBMISSION_LEAD_MS: '7500'
+      EEZ_SETTLEMENT_START_AFTER_BLOCK: '3'
+      EEZ_SETTLEMENT_PURE_L2_MODE: interval
+      EEZ_SETTLEMENT_PURE_L2_INTERVAL_MS: '300000'
+      EEZ_SETTLEMENT_MAX_UNSETTLED_L2_BLOCKS: '300'
+      EEZ_SETTLEMENT_BLOB_FULLNESS_BPS: 'off'
+      EEZ_L1_POSTBATCH_MAX_FEE_PER_GAS: '2000000000'
+      EEZ_L1_POSTBATCH_MAX_FEE_PER_BLOB_GAS: '2000000000'
+      EEZ_L1_POSTBATCH_PRIORITY_PERCENTILE: '50'
+      EEZ_L1_POSTBATCH_MIN_PRIORITY_FEE: '30000000'
+      EEZ_L1_POSTBATCH_MAX_PRIORITY_FEE: '200000000'
+      EEZ_L1_REORG_MAX_DEPTH_BLOCKS: '62'
+      EEZ_L1_POSTBATCH_CROSS_CHAIN_PRIORITY_PERCENTILE: '90'
+      EEZ_L1_POSTBATCH_CROSS_CHAIN_MAX_PRIORITY_FEE: '300000000'
+      EEZ_L1_POSTBATCH_EXECUTION_HEADROOM_BPS: '10000'
+      EEZ_L1_POSTBATCH_BLOB_HEADROOM_BPS: '10000'
+      EEZ_L1_POSTBATCH_GAS_MARGIN_BPS: '500'
+      EEZ_COMPOSER_EXPECT_EXTERNAL_BATCHES: 'true'
+      RUST_LOG: info
+  beacon:
+    image: sigp/lighthouse@sha256:53f9063d98c3d3a2d290207873f019ea2298cfc02f8cd58d87c33b04aab856d1
+    entrypoint:
+    - /bin/sh
+    - /sync.sh
+    - lighthouse
+    command:
+    - beacon_node
+    - --network=sepolia
+    - --datadir=/data
+    - --execution-endpoint=http://execution:8551
+    - --execution-jwt=/run/secrets/engine-jwt
+    - --checkpoint-sync-url=https://checkpoint-sync.sepolia.ethpandaops.io
+    - --semi-supernode
+    - --http
+    - --http-address=0.0.0.0
+    volumes:
+    - beacon:/data
+    secrets:
+    - source: jwt
+      target: engine-jwt
+    configs:
+    - source: guard
+      target: /sync.sh
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: '3'
+    stop_grace_period: 3m
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+        - node.id == __NODE_ID__
+      update_config:
+        order: stop-first
+      rollback_config:
+        order: stop-first
+      restart_policy:
+        condition: on-failure
+        delay: 30s
+        max_attempts: 5
+        window: 10m
+      resources:
+        limits:
+          cpus: '6'
+          memory: 12G
+        reservations:
+          cpus: '1'
+          memory: 4G
+volumes:
+  execution:
+    external: true
+    name: eez-sepolia-11155111-execution
+  beacon:
+    external: true
+    name: eez-sepolia-11155111-beacon
+  l2:
+    external: true
+    name: eez-sepolia-426942-l2
+secrets:
+  jwt:
+    external: true
+    name: eez-sepolia-engine-jwt
+  client:
+    external: true
+    name: eez-sepolia-426942-client-tls
+  operator:
+    external: true
+    name: eez-sepolia-426942-composer
+configs:
+  guard:
+    external: true
+    name: eez-sepolia-sync-guard
+  genesis:
+    external: true
+    name: eez-sepolia-426942-genesis-072a589677
+  composer:
+    external: true
+    name: eez-sepolia-426942-composer-39e2a4fabe
