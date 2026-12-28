@@ -191,6 +191,7 @@ The CLI value takes precedence.
 | CLI flag | Environment variable | Default | Requirement |
 | --- | --- | --- | --- |
 | `--listen-addr` | `EEZ_PROOF_SIGNER_ADDR` | `127.0.0.1:50061` | Valid socket address. |
+| `--tls-dir` | `EEZ_PROOF_SIGNER_TLS_DIR` | unset | Absolute server credential and client grant directory. Required on non-loopback sockets. Setting this option also enables mTLS on loopback. See the [credential layout and restart procedure](../../docs/runbooks/attestation-quorum.md#share-a-pool-of-remote-provers). |
 | `--chain-config` | `EEZ_CHAIN_CONFIG` | none | Path to the complete, strict L2 `Genesis` document. |
 | `--l1-chain-config` | `EEZ_L1_CHAIN_CONFIG` | none | Required local L1 profile: supported named preset or complete Genesis path, binding the actual L1 genesis and effective fork/blob rules. |
 | `--registry-address` | `EEZ_REGISTRY_ADDRESS` | none | Required nonzero deployed EEZ registry. |
@@ -440,7 +441,7 @@ rollup. This unsigned pin is an on-chain admission assertion, never authority
 for replay or signing. The signed entry chain and validated whole-group
 checkpoints determine which effects can be consumed by Core.
 
-Actual-parent mode uses `blockNumber == uint64.max`, requires posting_context
+Actual-parent mode uses `builderData == bytes32(uint256(uint64.max))`, requires posting_context
 and ends the complete L1 evidence chain at the exact named parent. The target is
 the child's exact timestamp; actions require live timing. Historical mode uses
 explicit nonzero B and forbids posting_context. Its chain ends at B, terminal
@@ -468,6 +469,15 @@ are individually bounded to 2048 bytes; aggregate quotas also apply. Every
 produced bridge-only header remains required. Finalize verifies exact termination
 at the chosen anchor and membership of every recorded origin in that ancestry.
 A later eligible header does not invalidate an earlier recorded omission.
+
+Use the local L1 schedule for each header, even within a segment spanning a
+fork. Before Amsterdam, reject both new fields. Starting at the activation
+timestamp, require a 32-byte block access list hash and a canonical unsigned
+64-bit slot number after the requests hash. Both fields participate in the
+header hash. This authenticates the header through the anchor without replaying
+L1 execution. Reject headers and live posting targets from Bogota onward,
+including a target whose parent predates Bogota. See the [version 10 upgrade
+boundary](../eez-control-rpc/VALIDATION_IDENTITY.md#portable-validation-identity).
 
 There is no separate provenance claim, canonical-state RPC, seed-history cache or
 registration-to-tip scan. Execution facts remain separate from conditional
@@ -736,7 +746,7 @@ The decoded batch MUST satisfy all of these profile rules:
 6. `immediateStaticEntryCount == 0`.
 7. `immediateEntryCount` equals the complete leading run of mutable entries
    whose `proxyEntryHash == 0`.
-8. `blockNumber` selects actual-parent (`uint64.max`) or explicit nonzero historical B,
+8. `builderData` MUST fit uint64. It selects actual-parent (`uint64.max`) or explicit nonzero historical B,
    with the distinct evidence/action rules in section 5.
 9. `bindMsgSenderInPublicInput == false`.
 
@@ -860,7 +870,11 @@ lookups derive a complementary scratch table from the bound native actions.
 
 A second anchor or any other shape MUST be rejected.
 
-The anchor's `etherDelta` MUST be zero. If no effects exist, the anchor alone
+The inert anchor's `newEtherBalance` is the opening escrow for this batch.
+Core enforces equality with the registry balance because the anchor has one
+rollup and no transfers. The offline signer MUST check each subsequent
+closing balance against its predecessor. Lookup-only entries MUST preserve
+the balance. Each closing balance MUST fit uint192 without wrapping. If no effects exist, the anchor alone
 covers the complete window transition.
 
 For every effect at candidate position `C[i]`, the backend checkpoint MUST
@@ -934,6 +948,9 @@ apply the exact `CALL_BEGIN`, `NESTED_BEGIN`, `CALL_END`, and `NESTED_END`
 transitions and account for every row and complete callback array. Row coverage
 is not a consumption cursor: reverted mutable calls and static reads may reuse
 rows. Both final rolling hashes and every nested outcome MUST match.
+For every mutable row, `rollingHash` MUST match the accumulator after the
+callbacks and before `NESTED_END` or rollback. The signer only supports the
+first matching mutable candidate and rejects an inconsistent checkpoint.
 
 Static lookups MUST scan from the unchanged mutable cursor, recompute each
 candidate's callback-result commitment, and select the first matching candidate.
@@ -952,9 +969,8 @@ prefix; reaching a cached suffix through a longer path MUST NOT bypass the bound
 Only a successfully
 resolved candidate and its checked callback graph establish row coverage.
 Independent execution and semantic observation replay remain required; table
-resolution alone does not establish that cached results are authentic. The update's `etherDelta` MUST equal the sum
-of surviving L1-to-L2 values minus surviving L2-to-L1 values, within the
-`int192` range. Failed frames and enclosing rollback scopes discard all their
+resolution alone does not establish that cached results are authentic. The change in `newEtherBalance` MUST equal the sum
+of surviving L1-to-L2 values minus surviving L2-to-L1 values. Failed frames and enclosing rollback scopes discard all their
 nested transfers, including successful descendants.
 
 Every L2-origin call recomputed from an inbound nested pair MUST have one
@@ -1005,7 +1021,7 @@ the callback's hash and the host rolling hash after the root's `CALL_BEGIN`
 (static rows do not advance it). A row MAY return or revert. Its static
 sub-calls recursively resolve further source pool entries at the same mutable
 cursor. Their untagged result fold MUST equal the row's
-`revertedOrStaticRollingHash`; an empty callback list requires zero. Every
+`rollingHash`; an empty callback list requires zero. Every
 recursive source entry and host row MUST be consumed by this verification,
 including exact call identities and outputs. The untagged static fold of the
 rows' results MUST equal the source's `rollingHash`. L2 executes the callbacks
@@ -1057,16 +1073,17 @@ loaded L2 source table with the same recursive inverse execution defined in
 section 9.2. Each L2-origin source hash uses target rollup `0` and zero
 `callGas`; mutable-call hashes MUST equal the ordered event hashes. Static roots
 MUST contribute to the host rolling hash but MUST NOT require receipt events
-or contribute transferred value. The update's
-`etherDelta` MUST equal surviving L1-to-L2 value minus surviving L2-to-L1 value
-across all roots covered by that host, within the `int192` range. Every failed
+or contribute transferred value. The change in
+`newEtherBalance` MUST equal surviving L1-to-L2 value minus surviving L2-to-L1 value
+across all roots covered by that host. Every failed
 frame or enclosing rollback scope discards its complete descendant effects.
 
 ### Fresh-network profile boundary
 
-The baseline manager/genesis profile remains required. This extension preserves
-its signing domain 7 and registered verification key; it requires no contract,
-genesis or datadir replacement. RPC validation version 9 and capability profile 2
+The baseline manager/genesis profile remains required. The lookup extension
+preserves signing domain 7 and the registered verification key for a fixed L1
+profile. See [§5.2](#52-blocks-and-l1-evidence) for the separate Amsterdam
+transition. RPC validation version 11 and capability profile 2
 identify the extended runtime contract before proving. Upgrade Composer, signer
 and followers together and discard old sessions; older lookup requests may need
 additional manager witnesses. Preserve the version-selected static row
@@ -1367,7 +1384,7 @@ batch carriers are not directly included in the digest:
 - `immediateEntryCount` and `immediateStaticEntryCount`;
 - proof-system contract addresses;
 - proof bytes; and
-- the literal `blockNumber`, `blobIndices`, and
+- the literal `builderData`, `blobIndices`, and
   `bindMsgSenderInPublicInput` carriers.
 
 The selected mode/anchor determines the context. Accepted-root advancement alone
@@ -1517,7 +1534,7 @@ Field order and integer widths are part of the ABI.
 ```solidity
 struct RootUpdate {
     uint64 rollupId;
-    int192 etherDelta;
+    uint192 newEtherBalance;
     bytes32 currentRoot;
     bytes32 newRoot;
 }
@@ -1541,7 +1558,7 @@ struct L2ToL1Call {
 struct ExpectedL1ToL2Call {
     bytes32 expectedL1toL2Hash;
     L2ToL1Call[] l2ToL1Calls;
-    bytes32 revertedOrStaticRollingHash;
+    bytes32 rollingHash;
     bool success;
     bytes returnData;
 }
@@ -1570,6 +1587,7 @@ struct StaticExecutionEntry {
 struct RollupIdWithProofSystems {
     uint64 rollupId;
     uint64[] proofSystemIndexes;
+    bytes32 builderData;
 }
 
 struct ProofSystemBatchPerVerificationEntries {
@@ -1583,7 +1601,6 @@ struct ProofSystemBatchPerVerificationEntries {
     uint256[] blobIndices;
     bytes callData;
     bytes[] proofs;
-    uint64 blockNumber;
     bool bindMsgSenderInPublicInput;
 }
 ```
@@ -1605,7 +1622,7 @@ struct CrossChainCall {
 struct ExpectedOutgoingCrossChainCall {
     bytes32 expectedOutgoingHash;
     CrossChainCall[] incomingCalls;
-    bytes32 revertedOrStaticRollingHash;
+    bytes32 rollingHash;
     bool success;
     bytes returnData;
 }

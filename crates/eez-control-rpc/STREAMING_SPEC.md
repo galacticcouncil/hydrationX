@@ -173,6 +173,9 @@ conflicting endpoint, missing intermediate block, wrong parent link, duplicate
 number, non-increasing timestamp, noncanonical RLP or wrong fork layout rejects.
 Every produced intermediate header is required, including headers used only to
 bridge to the proof anchor. Skipped L1 slots have no invented headers.
+The [fork layout](../eez-proof-signer/SPEC.md#52-blocks-and-l1-evidence)
+changes at Amsterdam within the same raw RLP field. RPC validation version 11
+is required for this profile.
 
 Block execution checks the history proxy, authenticated implementation/state,
 schedule and selected source. Empty storage inherits the genesis-configured origin.
@@ -212,7 +215,7 @@ hooks. The settlement blob is not required to contain the prover's full witness.
 
 ### Two anchor modes
 
-`batch.blockNumber` selects the mode. Zero is reserved and rejects.
+`batch.rollupIdsWithProofSystems[0].builderData` selects the mode as a zero-extended uint64. Zero is reserved and rejects.
 
 | Mode | Selector and evidence endpoint | `posting_context` | Execution eligibility |
 | --- | --- | --- | --- |
@@ -333,6 +336,12 @@ their test harness separate from this protocol proposal.
 
 ## 6. RollupX runtime profile
 
+In the RollupX profile, the signer records the admitted client certificate
+fingerprint at Begin. Resume requires the same fingerprint before changing the
+epoch or reporting any retained cursor. Another caller receives the same unbound
+NOT_FOUND rejection as for an absent session. Plaintext loopback has one local
+trust domain. Stream, retention and worker limits remain shared across callers.
+
 For an explicit Composer roster each endpoint has its own checked client, preparation
 notifications, retained prefix and session. A committed block may trigger independent
 preparation on each client. Finalize uses that client's singleton assignment. The
@@ -388,7 +397,8 @@ PERMISSION_DENIED without disclosing a cursor.
 | Incoming message | Configured signer decode ceiling; default 256 MiB |
 | Server frame | Client decodes at most 64 KiB of protobuf payload, including proof or rejection diagnostics; independent of witness upload limits |
 | Pending frames | At most block limit + 1, twice the byte limit and one witness-item limit per stream |
-| Response channel / client pipeline | 8 frames / at most 8 outstanding operations, draining both directions |
+| Signer response channel | 8 frames |
+| Composer client pipeline | `EEZ_PROVER_STREAM_MAX_IN_FLIGHT` unanswered Block or Finalize operations per stream (default 32). Each ordered reply frees one slot. See the [Composer configuration and upgrade notes](../../docs/runbooks/attestation-quorum.md). |
 | Expensive work | One shared validation worker; finalizations acquire the shared final-proof permit |
 | Deadlines | Configured absolute timeout for each ordered Block/Finalize, including worker admission; idle timeout bounds input silence and output backpressure |
 

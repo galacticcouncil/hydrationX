@@ -1,0 +1,23 @@
+{
+  "schedule": "0x59b5f0d76dfd91585d8858b8986468201890fc77",
+  "schedule_code_hash": "0xc2a11a4d3d9748a821b7c1126a3c97edbe54e76e371378db26d1418afcc643f9",
+  "controller": "0x76a8bb8a217ebe6f8f52b57abda9f861d3d2b4bf",
+  "controller_code_hash": "0xca5bb58a57b7bd19253dfa280104929b896a5c8f69fbb4e798ae4aaad308ccb4",
+  "l1_chain_id": 11155111,
+  "eez_registry": "0x4cb384e37d38a4b14ff3d2c294e43f17a8c1a626",
+  "rollup_id": 1,
+  "l2_chain_id": "426942",
+  "l2_genesis_hash": "0xae3d4ebae5199b4a1adf88421b01d8cf66b0b818f147c4324960b6783a87c790",
+  "l2_genesis_timestamp": 1798046688,
+  "l2_block_seconds": 2,
+  "max_entries": 100,
+  "supported_releases": [
+    {
+      "runtimeVersion": 0,
+      "releaseHash": "0x40ccf888af4ec9eca50ef6744a872fe66b98ef1da6649ccba153364203cf5532",
+      "nodeArtifactHash": "0x30ce9914fb17c47b5c05d0d021c5864fb07dd4d1c32f469dcefe05758df0d72c",
+      "guestArtifactHash": "0xb6c27900bc80259c1a3a89ad9980a9032382bca2100831cd5789bc0f8a024863",
+      "programVKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ]
+}

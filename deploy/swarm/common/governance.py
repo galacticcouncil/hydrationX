@@ -22,7 +22,8 @@ OP = '(uint8,uint64,uint64,bytes32,address,bytes32)'
 RELEASE = '(uint32,bytes32,bytes32,bytes32,bytes32)'
 # L2 ID, governance delay, release notice, cancellation notice, finality budget (seconds).
 NETWORKS = {414141: (424242, 120, 3600, 1800, 1500),
-            686868: (696969, 86400, 604800, 3600, 1800)}
+            686868: (696969, 86400, 604800, 3600, 1800),
+            11155111: (426942, 86400, 604800, 3600, 1800)}
 
 
 class GovernanceError(ValueError):
@@ -319,8 +320,8 @@ class Deployment:
         payload = self.data('threshold()')
         executor = st['executor']
         for nonce, action in enumerate(('fast-track','veto','normal'), 1):
-            if self.chain == 686868 and action == 'normal':
-                continue  # Lark keeps the full 24-hour delay.
+            if self.chain in (686868, 11155111) and action == 'normal':
+                continue  # Lark and Sepolia keep the full 24-hour delay.
             op = tup(0,1,nonce,st['domain'],self.manager,self.cast('keccak',payload))
             oid = self.call(executor,'hashOperation('+OP+')',op)
             self.tx('queue-'+action,executor,self.data('schedule('+OP+',bytes)',op,payload),350000)

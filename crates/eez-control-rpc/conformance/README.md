@@ -3,7 +3,7 @@
 The corpus uses [versionless cross-chain transactions and authenticated fee collection](../../../docs/proposals/native-system-transactions.md),
 execution-group source identities, optional HistoryUpdate 0x46/version 1,
 complete-group and block-finalization cleanup, network-bound verification keys and
-validation-contract version 8 with the unmodified Core `Rollup`. The proving transport remains v2.
+validation-contract version 11 with Core v0.1.0. The proving transport remains v2.
 Separate [encoding vectors](native-profile-v1.json) freeze exact native bytes,
 source identities and profile commitments; they are not execution proofs.
 
@@ -68,12 +68,10 @@ The [bidirectional](../../eez-proof-signer/tests/fixtures/native-offline-bidirec
 [lookup](../../eez-proof-signer/tests/fixtures/native-osaka-lookup) and
 [changing-static](../../eez-proof-signer/tests/fixtures/native-osaka-changing-static)
 fixtures supply exact fresh-network genesis, deployment identity, full v2 inputs
-and expected proof digests. Execution bytes come from the original native process
-scenarios; the lookup fixture supplements its terminal witness by exact replay
-from genesis, as documented in its README. Stable signing-domain-7 keys and proof expectations
-are recomputed from those inputs,
-then checked against the pinned Core Solidity verifier. Their READMEs distinguish
-these adaptations from new on-chain captures. The signing key is intentionally public test material.
+and expected proof digests. The inputs and signatures were captured together
+from native process tests on fresh chains using Core v0.1.0. Approving a new
+capture requires replaying the native scenarios and the signer transcripts.
+The signing key is intentionally public test material.
 
 The signer needs no chain provider or seeded database. It validates the supplied
 L1 chain and independently reconstructs execution and the complete public input.
@@ -101,7 +99,9 @@ Use Rust 1.96.0, pinned dependencies and `protoc`. The wire-only client does not
 link Stateless or Reth. Set `VALIDATION_IDENTITY` to the 0x-prefixed hash
 independently computed from that fixture's local inputs using the
 [identity contract](../VALIDATION_IDENTITY.md), never a value copied from the server.
-Against an independently provisioned fixture service:
+For a remote fixture, use its HTTPS origin and set `EEZ_PROVER_TLS_DIR` as in the
+[prover operator procedure](../../../docs/runbooks/attestation-quorum.md#share-a-pool-of-remote-provers).
+For a loopback development fixture:
 
 ```bash
 cargo +1.96.0 run --locked -p eez-control-rpc --example replay_streaming -- \

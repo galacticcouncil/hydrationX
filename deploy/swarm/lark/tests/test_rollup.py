@@ -47,7 +47,7 @@ class RollupBundleTest(unittest.TestCase):
         runtime = result['stacks']['eez-lark-hydrationx']
         self.assertEqual(runtime['services']['composer']['environment']['EEZ_L1_CHAIN_ID'], '686868')
         self.assertEqual(runtime['services']['composer']['environment']['EEZ_L1_CHAIN'], 'devnet')
-        self.assertEqual(runtime['services']['composer']['environment']['EEZ_L2_HTTP_API'], 'eth,net,web3,trace')
+        self.assertEqual(runtime['services']['composer']['environment']['EEZ_L2_HTTP_API'], 'eth,net,web3,debug,trace')
         for spec in result['stacks'].values():
             for service in spec['services'].values():
                 self.assertNotIn('ports', service)
@@ -60,7 +60,8 @@ class RollupBundleTest(unittest.TestCase):
             self.assertEqual(hashlib.sha256(content).hexdigest(), config['sha256'])
         self.assertEqual(runtime['services']['composer']['entrypoint'][-1], '/run/secrets/node-env')
         self.assertEqual(result['stacks']['eez-lark-hydrationx-signers']['services']['signer-1']['entrypoint'][-1], '/run/secrets/signer-env')
-        self.assertEqual(result['stacks']['eez-lark-hydrationx-signers']['services']['signer-1']['secrets'], [{'source': 'signer_env', 'target': 'signer-env'}])
+        self.assertEqual(result['stacks']['eez-lark-hydrationx-signers']['services']['signer-1']['secrets'], [
+            {'source': 'tls_signer_1', 'target': 'prover-tls'}, {'source': 'signer_env', 'target': 'signer-env'}])
         self.assertNotIn('signer_env', {item['source'] for item in runtime['services']['composer']['secrets']})
         explorers = result['stacks']['eez-lark-explorers']
         self.assertEqual(explorers['services']['hydrationx-web']['environment']['NEXT_PUBLIC_NETWORK_ID'], '696969')
