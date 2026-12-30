@@ -14,7 +14,7 @@ optimizer_runs = 1
 via_ir         = true
 
 fs_permissions = [
-    {access = "read", path = "test/fixtures"},
+    {access = "read", path = "test/messaging/fixtures"},
 ]
 
 # Discover EEZ.sol / EEZL2.sol / interfaces from the pinned submodule and
