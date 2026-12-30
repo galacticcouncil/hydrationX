@@ -8,7 +8,8 @@ network before running commands that deploy contracts or spend funds.
 | Fork Lark L2 into memory | [devnet.sh](devnet.sh) | [Native devnet](../deploy/devnet/README.md) |
 | Operate the full local stack | [localnet.sh](localnet.sh) | [Swarm](../deploy/swarm/README.md) |
 | Operate Lark | [lark-swarmpit.py](lark-swarmpit.py) | [Lark bootstrap](../deploy/swarm/README.md#lark-bootstrap) |
-| Prepare or deploy L1 governance | [governance/](governance/) | [Governance](../docs/hydration/governance.md) |
+| Prepare or deploy L1 governance | [governance/](governance/) | [Governance](../docs/hydration/governance/guide.md) |
+| Deploy and exercise an ERC-20 route on a test network | [bridge/ntt-route-test.sh](bridge/ntt-route-test.sh) | [ERC-20 route](../docs/hydration/operations/bridge-testnet.md#erc-20-route) |
 | Start, stop or exercise Chiado | [chiado/](chiado/) | [Chiado deployment](../docs/runbooks/chiado-deployment.md) |
 | Diagnose builder exclusions | [why-excluded.py](diagnostics/why-excluded.py) | [Ethereum node](../docs/runbooks/ethereum-node.md) |
 

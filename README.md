@@ -6,7 +6,7 @@ It supports bidirectional L1/L2 calls and derives from
 The repository pins the Core contracts in `eez-core-protocol`. See the
 [documentation index](docs/README.md) and [Hydration customizations](docs/hydration.md).
 
-**[L2 architecture](docs/hydration/l2-architecture.md)** — how the L2 works,
+**[L2 architecture](docs/hydration/architecture.md)** — how the L2 works,
 connects to L1, handles transactions, publishes blobs and verifies attestations,
 including the contracts and infrastructure involved.
 

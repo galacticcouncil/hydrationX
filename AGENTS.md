@@ -431,6 +431,8 @@ authoritative procedures instead of duplicating them.
 
 - Read [docs/hydration.md](docs/hydration.md) before changing Hydration behavior;
   it is the authoritative inventory of features, activation boundaries and status.
+- Follow the [documentation conventions](docs/hydration/CONVENTIONS.md) for the
+  area folders, document types, header table and style.
 - Put all dedicated Hydration documentation under `docs/hydration/`, including
   designs, proposals, runbooks and validation notes. The inventory at
   `docs/hydration.md` is the sole location exception. Do not create parallel

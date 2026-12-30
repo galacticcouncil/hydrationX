@@ -5,3 +5,8 @@
 	# The gitlink pins the protocol revision. Upgrade it deliberately by
 	# checking out the desired revision in the submodule and committing the
 	# resulting gitlink change.
+[submodule "bridge/lib/native-token-transfers"]
+	path = bridge/lib/native-token-transfers
+	url = https://github.com/wormhole-foundation/native-token-transfers.git
+	# Pinned to the v2.0.0+evm release. bridge/ compiles the EVM managers
+	# unchanged from evm/src; see docs/hydration/bridge/spec.md.

@@ -278,7 +278,7 @@ The host's tracked genesis files are not used unless selected explicitly.
 #### Optional Hydration rules
 
 For a fresh network with Hydration rules, follow the
-[Hydration genesis and deployment instructions](../hydration/genesis.md).
+[Hydration genesis and deployment instructions](../hydration/operations/genesis.md).
 The bundled bases omit `config.hydration` and use stock rules by default.
 
 Each complete cross-chain group clears residual EEZL2/system balances before its
