@@ -17,6 +17,22 @@ fs_permissions = [
     {access = "read", path = "test/messaging/fixtures"},
 ]
 
+# The NTT route builds with the legacy pipeline and 200 optimizer runs, the
+# settings upstream runs its own test suite with: the NTT managers do not
+# compile under via_ir with solc 0.8.34 (stack too deep at every optimizer
+# setting). The restriction covers NTT's sources and this project's NTT code
+# (src/ntt), so the transceiver and token have one build, the one the managers'
+# tests and deploy scripts use. It spreads to every file that imports them,
+# which must therefore compile without via_ir too; the EEZ one-EVM fixture does.
+# None of this is bytecode shared with ../contracts or the genesis.
+additional_compiler_profiles = [
+    {name = "ntt", via_ir = false, optimizer_runs = 200},
+]
+compilation_restrictions = [
+    {paths = "lib/native-token-transfers/evm/src/**", via_ir = false, optimizer_runs = 200},
+    {paths = "src/ntt/**", via_ir = false, optimizer_runs = 200},
+]
+
 # Discover EEZ.sol / EEZL2.sol / interfaces from the pinned submodule and
 # compile them with the settings above (needed by the one-EVM integration tests;
 # the contracts in src/ do not import them).
@@ -30,11 +46,19 @@ libs = [
 # relative instead, exactly as ../contracts/foundry.toml does.
 auto_detect_remappings = false
 
+#
+# The pinned NTT submodule (lib/native-token-transfers) imports through its own
+# prefixes. `openzeppelin-contracts/` is NTT's OpenZeppelin 4.8.1, which NTT
+# needs (ERC1967Upgrade); this project's code imports OpenZeppelin 5 through
+# `@openzeppelin/contracts/` only, so the two never share an import scope.
 remappings = [
     "eez-core-protocol/=../eez-core-protocol/",
     "@openzeppelin/contracts/=../eez-core-protocol/lib/openzeppelin-contracts/contracts/",
     "@openzeppelin/contracts-upgradeable/=../eez-core-protocol/lib/openzeppelin-contracts-upgradeable/contracts/",
     "forge-std/=../eez-core-protocol/lib/forge-std/src/",
+    "native-token-transfers/=lib/native-token-transfers/evm/src/",
+    "openzeppelin-contracts/=lib/native-token-transfers/evm/lib/openzeppelin-contracts/",
+    "wormhole-solidity-sdk/=lib/native-token-transfers/evm/lib/wormhole-solidity-sdk/src/",
 ]
 
 [fmt]

@@ -28,7 +28,12 @@ the repository's [agent guidance](../AGENTS.md#hydration-documentation) and the
 | [One transaction from wallet to settlement](hydration/architecture/transaction-lifecycle.md) | An ordinary L2 transaction through the Sequencer, witness and Composer. Draft. |
 | [Proving, settlement and data availability](hydration/architecture/proving-and-settlement.md) | Witness, proof signer, what is signed, L1 settlement, blobs, follower and finality states. Draft. |
 | [Cross-chain execution](hydration/architecture/cross-chain.md) | Proxies, complete L2 → L1 and L1 → L2 flows, atomicity, and Hydration ↔ Ethereum ↔ HydrationX. Draft. |
+| [Lookup-only entries](hydration/architecture/lookup-only-entries.md) | How an EEZ entry left by a reverted frame lets an identical later call skip the far side: triggers, effect on the NTT route, guarantees and open fixes. Draft. |
 | [Inside the repository](hydration/architecture/repository.md) | Crates, processes and contracts, where a new feature belongs, and the source map. Draft. |
+| **Bridge** | |
+| [Bridge design](hydration/bridge/design.md) | Rationale for native ETH on EEZ and ERC-20s through per-asset NTT managers over an EEZ transceiver. Draft. |
+| [Bridge specification](hydration/bridge/spec.md) | Normative contract of the NTT route over EEZ: wire format, chain IDs, authentication, atomic completion, failure semantics, deployment, dependency pin and open items. Draft; not deployed. |
+| [Circuit breaker](hydration/bridge/circuit-breaker.md) | Planned limit on reserve egress for ETH and ERC-20s: gates, accounting, oracle inputs and rollback. Draft; not built. |
 | **Messaging** | |
 | [Messaging guide](hydration/messaging/guide.md) | Hydration → L2 messages through the Ethereum inbox and L2 → Wormhole publishing: route, delivery rules, the Wormhole stand-in and status. |
 | [Hydration EVM side](hydration/messaging/hydration-evm.md) | Numbered requirements for Hydration's sender and receiver contracts and both relayers. Draft; none accepted. |
@@ -94,6 +99,7 @@ walkthrough, see the [L2 architecture and lifecycle](hydration/architecture.md).
 | HYD-09 | Supporting tooling and operations | Include the Hydration process-test binary in native artifact inventories; document the optional genesis section and seed in the [genesis guide](hydration/operations/genesis.md) and the [local Swarm profile](hydration/environments.md#hydration-on-the-localnet), with links to counter and cross-chain validation procedures. Lark has [guarded manual-image bootstrap](../deploy/swarm/README.md#activate-the-lark-rollup) for fresh private roles/genesis. Runtime images at `6b788a9e` passed live counter settlement and L2/explorer readiness; the public HTTPS gateway is configured and checked. Full cross-chain/recovery validation remains pending. | `scripts/ci/native-tests.py`; `scripts/ci/tests/test_native_artifacts.py`; `docs/runbooks/chiado-deployment.md`; `deploy/swarm/localnet/scripts/l2-deploy.sh`; `deploy/swarm/lark/rollup.py`; `deploy/swarm/lark/rollup_lifecycle.py`; `deploy/swarm/lark/access.py`; `deploy/swarm/lark/scripts/deploy-rollup.sh` |
 | HYD-10 | L1 authorization PoC on localnet and Lark | Governance and TC queue public calls on L1. The TC can fast-track governance, and either role can veto. The [Swarm handoff](../deploy/swarm/README.md#l1-governance) transfers both manager and manager ProxyAdmin to the executor. OpenGov authentication is built (HYD-14) but not installed; native voting remains absent. | `contracts/src/governance/`; governance deployment/rehearsal scripts and tests; [Governance guide](hydration/governance/guide.md) |
 | HYD-11 | Isolated reader/model; no production consumers | Read finalized L1 schedule snapshots and rehearse selection, pause/recovery and permit checks. Optional deployment tooling derives the slot interval from rendered genesis and validates the local release policy before handoff; no evm2 runtime switch, signer RPC or height-aware proof enforcement is installed. | `crates/hydration-governance/`; `scripts/governance/deploy-runtime-governance.sh`; `scripts/ci/tests/test_governance_deploy.py`; [Port design](hydration/governance/port.md) |
+| HYD-12 | Contracts and one-EVM tests; not deployed | Move standard ERC-20s between Ethereum and the L2 through unmodified per-asset NTT managers (LOCKING on Ethereum, BURNING on the L2) whose only transport is `EEZTransceiver`. A delivery returns its receipt only after the manager executed, and so paid out, the transfer; managers cannot queue. Anyone can `redeliver` a sent message, which recovers a transfer that a lookup-only EEZ entry completed without the far side; a redelivery carries its caller, so another account cannot pre-empt it. No circuit breaker yet; see the [specification](hydration/bridge/spec.md#11-open-items). | `bridge/src/ntt/`; `bridge/script/ntt/`; `bridge/test/ntt/`; `bridge/lib/native-token-transfers` (NTT `v2.0.0+evm`) |
 | HYD-13 | Contracts and fork tests; test-network runs; relayer not built | Deliver Hydration messages to L2 apps: `L1Inbox` checks a Wormhole-signed message on Ethereum and calls the target through EEZ, and each `HydrationMessageReceiver` app accepts a message once and only from the inbox's proxy. L2 contracts publish Wormhole messages through the Ethereum core's EEZ proxy; nothing on Hydration receives them yet. See [messaging](hydration/messaging/guide.md#status). | `bridge/src/messaging/`; `bridge/src/eez/`; `bridge/script/messaging/`; `bridge/test/messaging/`; `bridge/test/eez/` |
 | HYD-14 | Built; local-chain runs only; not deployed | `GovernanceAdapter` turns a signed Hydration OpenGov message into `schedule` and `cancel` calls on the L1 governance executor. `L2GovernanceExecutor` runs delivered operations on the L2 but has no safe caller until the executor can relay to it. See [OpenGov](hydration/governance/opengov.md#not-built-yet). | `bridge/src/governance/`; `bridge/script/governance/` |
 
@@ -214,6 +220,23 @@ These paths are subsequent work, not part of the 48-path introduction snapshot:
 For the current governance checks, see [local validation and rehearsal](hydration/governance/guide.md#local-validation-and-rehearsal).
 The [port record at its original revision](https://github.com/galacticcouncil/hydrationX/blob/58005543c9e9434483c9fcad22325ce043bbee13/docs/hydration/governance-port.md#executed-validation--2026-11-24)
 preserves the historical results.
+
+## ERC-20 bridge follow-up paths
+
+The NTT route over EEZ (HYD-12) builds on baseline
+`114b0c76786f287541756a0bf4a609bdf6270800` with the same pinned Core revision:
+
+- Dependency: `.gitmodules` and `bridge/lib/native-token-transfers`, plus the NTT
+  remappings and compiler restrictions in `bridge/foundry.toml`.
+- Contracts: `bridge/src/ntt/{IEEZTransceiver,EEZTransceiverState,EEZTransceiver,BridgedToken}.sol`,
+  using the shared EEZ call helpers in `bridge/src/eez/`.
+- Deployment: `bridge/script/ntt/{NttDeployment.sol,DeployNttL1.s.sol,DeployNttL2.s.sol,ConfigureNttL1.s.sol}`.
+- Coverage: `bridge/test/ntt/`.
+- Documentation: the [specification](hydration/bridge/spec.md), the
+  [design](hydration/bridge/design.md) and `bridge/README.md`.
+
+The specification's [test section](hydration/bridge/spec.md#10-tests)
+records the checks and their revision.
 
 ## Validation snapshot
 
