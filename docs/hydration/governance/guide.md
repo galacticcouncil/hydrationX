@@ -1,5 +1,13 @@
 # Hydration governance and runtime upgrades
 
+| Field | Value |
+| --- | --- |
+| Type | Guide |
+| Status | Implemented: proof of concept on localnet and Lark |
+| Audience | Governance, node and contract developers; operators |
+| Code | `contracts/src/governance/`, `crates/hydration-governance/` |
+| Related | [OpenGov](opengov.md), [port record](port.md), [OpenGov rollup calls proposal](../../proposals/hydration-opengov-rollup-calls.md) |
+
 Hydration needs a way to recover its EEZ rollup even if the rollup stops
 producing blocks. That’s why governance runs on the settlement chain (L1).
 From there, governance can replace an attester or upgrade the rollup manager
@@ -43,22 +51,23 @@ Hydration rollup (L2)      Execution rules, precompiles and application state
 ```
 
 For example, to replace an attester, OpenGov would approve the exact manager
-call. A relayer would bring the decision to L1, where an adapter would check
-its origin and authorization before queuing it. Today a configured L1 address
-stands in for that adapter. Once the executor owns the manager, an approved
+call. A relayer would bring the decision to L1, where the
+[OpenGov adapter](opengov.md) checks its origin before queuing it. The adapter
+is built but not deployed; until it is installed, a configured L1 address is
+the executor's authority. Once the executor owns the manager, an approved
 call can change its settings directly on L1.
 
 An application change takes a different route. The separate
-[Hydration message bridge](https://github.com/galacticcouncil/hydrationX/blob/hydration-bridge/bridge/README.md)
+[Hydration message bridge](../messaging/guide.md)
 passes messages through an L1 inbox to an L2 receiver. The receiver must
 authenticate the Hydration sender and have permission to change the app.
 Passing through that inbox does not authorize a call to the L1 executor.
 
 ## Who can do what?
 
-The [AuthorityRegistry](../../contracts/src/governance/AuthorityRegistry.sol)
+The [AuthorityRegistry](../../../contracts/src/governance/AuthorityRegistry.sol)
 identifies a governance address and a distinct Technical Committee (TC)
-contract. The [GovernanceExecutor](../../contracts/src/governance/GovernanceExecutor.sol)
+contract. The [GovernanceExecutor](../../../contracts/src/governance/GovernanceExecutor.sol)
 can call contracts on L1 with the permissions they grant it. It forwards no ETH.
 For a Substrate developer, the closest analogy is a scheduled Root call with
 authority limited to specific contracts.
@@ -92,21 +101,21 @@ an entry marked `Scheduled` even though it can no longer execute.
 
 ## What the executor can change
 
-- **Manager settings.** Once the executor owns the [rollup manager](../../eez-core-protocol/src/rollupContract/Rollup.sol),
+- **Manager settings.** Once the executor owns the [rollup manager](../../../eez-core-protocol/src/rollupContract/Rollup.sol),
   it can call owner functions such as `setThreshold` and `updateVerificationKey`.
-  [RehearseGovernance](../../contracts/script/RehearseGovernance.s.sol) changes
+  [RehearseGovernance](../../../contracts/script/RehearseGovernance.s.sol) changes
   a key, rotates the authority and shows why an old queued call fails.
 - **Contract implementation.** The manager and its ProxyAdmin have separate
   owners. The optional handoff transfers both to the executor. The
-  [proxy test](../../contracts/test/GovernanceProxyIntegration.t.sol) shows
+  [proxy test](../../../contracts/test/GovernanceProxyIntegration.t.sol) shows
   why transferring only the manager leaves implementation upgrades outside
   the queue.
-- **Runtime schedule.** A call to [RuntimeUpgrades](../../contracts/src/governance/RuntimeUpgrades.sol)
+- **Runtime schedule.** A call to [RuntimeUpgrades](../../../contracts/src/governance/RuntimeUpgrades.sol)
   publishes a release and an L2 height. The following example traces that call from approval to lookup.
 
 ## Walkthrough from V0 to V1 at block 1,000
 
-[RehearseExecutionUpgrade](../../contracts/script/RehearseExecutionUpgrade.s.sol)
+[RehearseExecutionUpgrade](../../../contracts/script/RehearseExecutionUpgrade.s.sol)
 uses two-second L2 blocks and a simulated L1 clock. The timings and hashes
 below are fixtures. The script runs entirely in Foundry.
 
@@ -131,7 +140,7 @@ omits extra Hydration and RollupX configuration.
 
 #### How localnet and Lark identify V0
 
-The [Hydration Swarm installer](../../deploy/swarm/common/governance.py)
+The [Hydration Swarm installer](../../../deploy/swarm/common/governance.py)
 defines the V0 manifest. EEZ supplies the inputs. Each value is the SHA-256
 of the indicated file, written as 64 lowercase hex characters without `0x`.
 
@@ -217,7 +226,7 @@ key. These assertions cover schedule data only.
 
 ## How Rust selects a version
 
-The [schedule reader](../../crates/hydration-governance/src/execution_schedule.rs)
+The [schedule reader](../../../crates/hydration-governance/src/execution_schedule.rs)
 reads contract code and state at a single finalized L1 block hash using
 EIP-1898 `requireCanonical`. It trusts the RPC provider. It checks deployment
 addresses, contract bytecode hashes, chain identity, timing and ordered history.
@@ -236,9 +245,9 @@ a snapshot finalized at second 100 can answer through second 300, or block
 later. A refresh may reflect a cancellation but cannot rewrite previously
 safe history.
 
-[RuntimeContext](../../crates/hydration-governance/src/runtime.rs) checks the
+[RuntimeContext](../../../crates/hydration-governance/src/runtime.rs) checks the
 chain and block timestamp. Its `resolve` method returns one
-[ExecutionVersion](../../crates/hydration-governance/src/execution_version.rs)
+[ExecutionVersion](../../../crates/hydration-governance/src/execution_version.rs)
 per block. The rehearsal recognizes V0 and V1. Publishing a snapshot with an
 unknown version pauses selection even if the operator listed it. Failed
 refreshes also pause selection until recovery. A caller can recheck an
@@ -251,9 +260,9 @@ operations, history encoding, RPC validation version and signing domain.
 
 ## What production enforcement would require
 
-The [ECDSA verifier](../../contracts/src/ECDSAProofSystem.sol) checks the
+The [ECDSA verifier](../../../contracts/src/ECDSAProofSystem.sol) checks the
 authorized attester's signature over the batch commitment. The
-[registered verification key](../../crates/eez-control-rpc/VALIDATION_IDENTITY.md)
+[registered verification key](../../../crates/eez-control-rpc/VALIDATION_IDENTITY.md)
 binds the network profile. Neither identifies the executable holding the key.
 
 For the ECDSA testnets, one possible next step is to have each offline
@@ -276,9 +285,9 @@ authenticated evidence of the applicable rules. L1 must enforce the authorized
 proof policy for the heights covered by each batch, including batches spanning
 an upgrade. Recording `programVKey` alone does none of this.
 
-For incompatible changes today, follow the [coordinated upgrade procedure](../runbooks/chiado-deployment.md#rollup-manager-and-coordinated-upgrades).
+For incompatible changes today, follow the [coordinated upgrade procedure](../../runbooks/chiado-deployment.md#rollup-manager-and-coordinated-upgrades).
 It covers pending proofs, replacing or revoking old keys, coordinating runtime
-roles and rollback limits. See the [port design](governance-port.md) for the
+roles and rollback limits. See the [port design](port.md) for the
 source revisions and compatibility boundaries.
 
 ## Local validation and rehearsal
@@ -295,10 +304,10 @@ forge script --root contracts contracts/script/RehearseExecutionUpgrade.s.sol:Re
 
 ## Optional handoff on a fresh test network
 
-For localnet and Lark use the [Swarm procedure](../../deploy/swarm/README.md#l1-governance).
+For localnet and Lark use the [Swarm procedure](../../../deploy/swarm/README.md#l1-governance).
 The standalone instructions below apply to other fresh networks.
 
-Normal startup skips governance deployment. Read the [deployment runbook](../runbooks/chiado-deployment.md)
+Normal startup skips governance deployment. Read the [deployment runbook](../../runbooks/chiado-deployment.md)
 first. Use an initialized, registered Core manager proxy. The signer must own
 both the manager and its ProxyAdmin. Reserve that account exclusively until
 both transfers are confirmed. The wrapper stops if either owner differs.
@@ -309,9 +318,9 @@ Use a fresh deployment with new reader pins. Existing executors and pending
 calls stay on their original version. There is no automatic migration or
 rollback of ownership. Chain history and the Rust pins format are unchanged.
 
-The [deployment wrapper](../../scripts/governance/deploy-runtime-governance.sh) defaults
+The [deployment wrapper](../../../scripts/governance/deploy-runtime-governance.sh) defaults
 to simulation. It validates the L1 chain, registry, rollup and local reader
-policy. The [genesis helper](../../crates/hydration-governance/examples/genesis_identity.rs)
+policy. The [genesis helper](../../../crates/hydration-governance/examples/genesis_identity.rs)
 derives the L2 identity and interval from the rendered genesis using the node's
 loader. Prepare a public JSON configuration with these fields.
 
@@ -353,10 +362,10 @@ bash scripts/governance/deploy-runtime-governance.sh datadir/governance.json \
 Simulation checks the deployment and current owners. Add `--broadcast` only
 when authorizing **both** transfers. The wrapper uses `--slow` for each phase.
 
-1. [DeployRuntimeGovernance](../../contracts/script/DeployRuntimeGovernance.s.sol)
+1. [DeployRuntimeGovernance](../../../contracts/script/DeployRuntimeGovernance.s.sol)
    deploys the executor with its registry, then the schedule. The wrapper checks
    for code at both confirmed addresses and verifies the schedule's executor.
-2. [DeployGovernanceExecutor.handoff](../../contracts/script/DeployGovernanceExecutor.s.sol)
+2. [DeployGovernanceExecutor.handoff](../../../contracts/script/DeployGovernanceExecutor.s.sol)
    checks the roles, delay, rollup and owners again. It transfers the manager,
    then the manager's ProxyAdmin. The wrapper checks both owners before writing
    pins. Other ProxyAdmins, recovery roles and the attester stay unchanged.

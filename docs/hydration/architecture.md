@@ -1,5 +1,13 @@
 # L2 architecture and contract wiring
 
+| Field | Value |
+| --- | --- |
+| Type | Guide |
+| Status | Implemented |
+| Audience | Developers and operators who need a compact reference |
+| Code | `crates/`, `contracts/`, `eez-core-protocol/` |
+| Related | Deep dives: [one transaction](architecture/transaction-lifecycle.md), [proving and settlement](architecture/proving-and-settlement.md), [cross-chain execution](architecture/cross-chain.md), [repository](architecture/repository.md) |
+
 RollupX is a custom EEZ rollup derived from `eez-rollup0`, built on **Reth and
 REVM**. It uses Ethereum accounts, Solidity and Ethereum JSON-RPC. Its rollup
 machinery comes from EEZ rather than Optimism's OP Stack.
@@ -25,7 +33,7 @@ to an L1 does not by itself remove that trust.
 
 Read this page for the component and contract overview and transaction lifecycle.
 The [Hydration inventory](../hydration.md) lists custom consensus rules, and the
-[localnet guide](localnet.md) describes local configuration. Linked specifications
+[localnet section](environments.md#hydration-on-the-localnet) describes local configuration. Linked specifications
 define exact behavior where this introduction simplifies it.
 
 ## Runtime components
@@ -136,7 +144,7 @@ triggers, admission limits and retry rules.
 
 ### Local timing and settlement example
 
-The [local Hydration testnet](localnet.md) uses L1 chain ID **414141**, L2 chain
+The [local Hydration testnet](environments.md#hydration-on-the-localnet) uses L1 chain ID **414141**, L2 chain
 ID **424242**, a **two-second L2 interval** and **12-second L1 slots**. The
 following example describes the local setup recorded on 2026-11-26; other
 deployments can select different timing and settlement policies.
@@ -163,7 +171,7 @@ Counter executes in L2 block 550
 ```
 
 This established canonical settlement of the increment, not that the L1 block
-had already finalized. The [local validation record](localnet.md#local-validation)
+had already finalized. The [local validation record](environments.md#local-validation)
 distinguishes that result from outstanding cross-chain, follower, recovery and
 ZisK qualification. The example is historical evidence, not a current health check.
 

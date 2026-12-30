@@ -15,15 +15,32 @@ validation. Keep general RollupX behavior in its owning specification or runbook
 
 All dedicated Hydration documentation lives under `docs/hydration/`; this
 inventory is the sole exception. Add new documents to this table and follow
-the repository's [agent guidance](../AGENTS.md#hydration-documentation).
+the repository's [agent guidance](../AGENTS.md#hydration-documentation) and the
+[documentation conventions](hydration/CONVENTIONS.md).
 
 | Document | Purpose and status |
 | --- | --- |
-| [L2 architecture](hydration/l2-architecture.md) | Trace block production, cross-chain calls and settlement through the node, signer and contracts. |
-| [Genesis and deployment](hydration/genesis.md) | Optional genesis section, role accounts and initial counter state. |
-| [Localnet](hydration/localnet.md) | Hydration roles, funding, governance and checks on the full Swarm network. |
-| [Governance guide](hydration/governance.md) | See [where governance runs](hydration/governance.md#where-governance-runs) and follow a V0 to V1 release through the L1 executor, schedule and Rust reader. Covers enforcement limits, local rehearsals and optional ownership handoff. |
-| [Governance port design](hydration/governance-port.md) | Source/target revisions, port decisions, permission boundaries and remaining activation design. |
+| [Overview](hydration/overview.md) | What HydrationX is, the glossary, components and the reading order through the documents below. Draft. |
+| [L2 architecture](hydration/architecture.md) | Trace block production, cross-chain calls and settlement through the node, signer and contracts. |
+| [Environments](hydration/environments.md) | Which environment to use, the native fork, the full localnet with its Hydration roles and checks, deployment profiles and stack verification. Draft. |
+| [Conventions](hydration/CONVENTIONS.md) | Layout, document types, header and style rules for this folder. |
+| **Architecture** | |
+| [One transaction from wallet to settlement](hydration/architecture/transaction-lifecycle.md) | An ordinary L2 transaction through the Sequencer, witness and Composer. Draft. |
+| [Proving, settlement and data availability](hydration/architecture/proving-and-settlement.md) | Witness, proof signer, what is signed, L1 settlement, blobs, follower and finality states. Draft. |
+| [Cross-chain execution](hydration/architecture/cross-chain.md) | Proxies, complete L2 → L1 and L1 → L2 flows, atomicity, and Hydration ↔ Ethereum ↔ HydrationX. Draft. |
+| [Inside the repository](hydration/architecture/repository.md) | Crates, processes and contracts, where a new feature belongs, and the source map. Draft. |
+| **Messaging** | |
+| [Messaging guide](hydration/messaging/guide.md) | Hydration → L2 messages through the Ethereum inbox and L2 → Wormhole publishing: route, delivery rules, the Wormhole stand-in and status. |
+| [Hydration EVM side](hydration/messaging/hydration-evm.md) | Numbered requirements for Hydration's sender and receiver contracts and both relayers. Draft; none accepted. |
+| **Governance** | |
+| [Governance guide](hydration/governance/guide.md) | See [where governance runs](hydration/governance/guide.md#where-governance-runs) and follow a V0 to V1 release through the L1 executor, schedule and Rust reader. Covers enforcement limits, local rehearsals and optional ownership handoff. |
+| [OpenGov](hydration/governance/opengov.md) | `GovernanceAdapter` and `L2GovernanceExecutor`: how a Hydration referendum queues operations on the L1 executor, deployment order and what is not built. |
+| [Governance port record](hydration/governance/port.md) | Source/target revisions, port decisions, permission boundaries and remaining activation design. |
+| **Accounts** | |
+| [L1 remote accounts](hydration/accounts/l1-execution.md) | Ethereum account execution from HydrationX through EIP-7702 and EEZ. Draft; not built. |
+| **Operations** | |
+| [Genesis and deployment](hydration/operations/genesis.md) | Optional genesis section, role accounts and initial counter state. |
+| [The bridge on a test network](hydration/operations/bridge-testnet.md) | Runbook: deploy and exercise messaging, L2 → Wormhole and the OpenGov contracts on a test network, with its run status. |
 
 ## Provenance snapshot
 
@@ -62,7 +79,7 @@ rehearsal release IDs 0/1 are separate from genesis `rulesVersion = 1`.
 ## Feature inventory
 
 For the runtime components, L1 connection, contract inventory and transaction
-walkthrough, see the [L2 architecture and lifecycle](hydration/l2-architecture.md).
+walkthrough, see the [L2 architecture and lifecycle](hydration/architecture.md).
 
 | ID | Status | Customization | Owning implementation |
 | --- | --- | --- | --- |
@@ -74,9 +91,11 @@ walkthrough, see the [L2 architecture and lifecycle](hydration/l2-architecture.m
 | HYD-06 | Supporting integration | Share checked roles and rule helpers without coupling portable consensus code to Reth or the EVM. Extend testkit builders and process tests so stock and Hydration profiles exercise payload construction, import, signer rejection, history-prefix interaction, counter state, and cross-chain admission. | Four `hydration-*` crates; `eez-testkit`; `eez-node-e2e` |
 | HYD-07 | Adapter present; not production-wired | Provide a ZisK proof-system adapter that binds schema, public-input hash, program verification key, rollup ID, manager registration, and the external ZisK verifier call. The branch does not wire a real Hydration-aware guest/prover or a production deployment path. | `contracts/src/zisk`; `contracts/test/zisk` |
 | HYD-08 | Test-only | Provide `CounterRelay` for process-test calls and `MockZiskVerifier` for adapter tests. Neither contract is a production authorization or proof system. | `contracts/src/CounterRelay.sol`; `contracts/src/zisk/MockZiskVerifier.sol` |
-| HYD-09 | Supporting tooling and operations | Include the Hydration process-test binary in native artifact inventories; document the optional genesis section and seed in the [genesis guide](hydration/genesis.md) and the [local Swarm profile](hydration/localnet.md), with links to counter and cross-chain validation procedures. Lark has [guarded manual-image bootstrap](../deploy/swarm/README.md#activate-the-lark-rollup) for fresh private roles/genesis. Runtime images at `6b788a9e` passed live counter settlement and L2/explorer readiness; the public HTTPS gateway is configured and checked. Full cross-chain/recovery validation remains pending. | `scripts/ci/native-tests.py`; `scripts/ci/tests/test_native_artifacts.py`; `docs/runbooks/chiado-deployment.md`; `deploy/swarm/localnet/scripts/l2-deploy.sh`; `deploy/swarm/lark/rollup.py`; `deploy/swarm/lark/rollup_lifecycle.py`; `deploy/swarm/lark/access.py`; `deploy/swarm/lark/scripts/deploy-rollup.sh` |
-| HYD-10 | L1 authorization PoC on localnet and Lark | Governance and TC queue public calls on L1. The TC can fast-track governance, and either role can veto. The [Swarm handoff](../deploy/swarm/README.md#l1-governance) transfers both manager and manager ProxyAdmin to the executor. OpenGov authentication and native voting remain absent. | `contracts/src/governance/`; governance deployment/rehearsal scripts and tests; [Governance guide](hydration/governance.md) |
-| HYD-11 | Isolated reader/model; no production consumers | Read finalized L1 schedule snapshots and rehearse selection, pause/recovery and permit checks. Optional deployment tooling derives the slot interval from rendered genesis and validates the local release policy before handoff; no evm2 runtime switch, signer RPC or height-aware proof enforcement is installed. | `crates/hydration-governance/`; `scripts/governance/deploy-runtime-governance.sh`; `scripts/ci/tests/test_governance_deploy.py`; [Port design](hydration/governance-port.md) |
+| HYD-09 | Supporting tooling and operations | Include the Hydration process-test binary in native artifact inventories; document the optional genesis section and seed in the [genesis guide](hydration/operations/genesis.md) and the [local Swarm profile](hydration/environments.md#hydration-on-the-localnet), with links to counter and cross-chain validation procedures. Lark has [guarded manual-image bootstrap](../deploy/swarm/README.md#activate-the-lark-rollup) for fresh private roles/genesis. Runtime images at `6b788a9e` passed live counter settlement and L2/explorer readiness; the public HTTPS gateway is configured and checked. Full cross-chain/recovery validation remains pending. | `scripts/ci/native-tests.py`; `scripts/ci/tests/test_native_artifacts.py`; `docs/runbooks/chiado-deployment.md`; `deploy/swarm/localnet/scripts/l2-deploy.sh`; `deploy/swarm/lark/rollup.py`; `deploy/swarm/lark/rollup_lifecycle.py`; `deploy/swarm/lark/access.py`; `deploy/swarm/lark/scripts/deploy-rollup.sh` |
+| HYD-10 | L1 authorization PoC on localnet and Lark | Governance and TC queue public calls on L1. The TC can fast-track governance, and either role can veto. The [Swarm handoff](../deploy/swarm/README.md#l1-governance) transfers both manager and manager ProxyAdmin to the executor. OpenGov authentication is built (HYD-14) but not installed; native voting remains absent. | `contracts/src/governance/`; governance deployment/rehearsal scripts and tests; [Governance guide](hydration/governance/guide.md) |
+| HYD-11 | Isolated reader/model; no production consumers | Read finalized L1 schedule snapshots and rehearse selection, pause/recovery and permit checks. Optional deployment tooling derives the slot interval from rendered genesis and validates the local release policy before handoff; no evm2 runtime switch, signer RPC or height-aware proof enforcement is installed. | `crates/hydration-governance/`; `scripts/governance/deploy-runtime-governance.sh`; `scripts/ci/tests/test_governance_deploy.py`; [Port design](hydration/governance/port.md) |
+| HYD-13 | Contracts and fork tests; test-network runs; relayer not built | Deliver Hydration messages to L2 apps: `L1Inbox` checks a Wormhole-signed message on Ethereum and calls the target through EEZ, and each `HydrationMessageReceiver` app accepts a message once and only from the inbox's proxy. L2 contracts publish Wormhole messages through the Ethereum core's EEZ proxy; nothing on Hydration receives them yet. See [messaging](hydration/messaging/guide.md#status). | `bridge/src/messaging/`; `bridge/src/eez/`; `bridge/script/messaging/`; `bridge/test/messaging/`; `bridge/test/eez/` |
+| HYD-14 | Built; local-chain runs only; not deployed | `GovernanceAdapter` turns a signed Hydration OpenGov message into `schedule` and `cancel` calls on the L1 governance executor. `L2GovernanceExecutor` runs delivered operations on the L2 but has no safe caller until the executor can relay to it. See [OpenGov](hydration/governance/opengov.md#not-built-yet). | `bridge/src/governance/`; `bridge/script/governance/` |
 
 ## Consensus and execution invariants
 
@@ -185,14 +204,14 @@ These paths are subsequent work, not part of the 48-path introduction snapshot:
   `examples/genesis_identity.rs` (all relative to `crates/hydration-governance/`).
 - Swarm installation and V0 release identity: `deploy/swarm/common/governance.py`,
   `deploy/swarm/localnet/local_governance.py`, `deploy/swarm/lark/lark_governance.py`
-  and `scripts/governance/prepare-swarm-governance.sh`. See the [V0 manifest](hydration/governance.md#how-localnet-and-lark-identify-v0).
+  and `scripts/governance/prepare-swarm-governance.sh`. See the [V0 manifest](hydration/governance/guide.md#how-localnet-and-lark-identify-v0).
 - Operator helper and coverage: `scripts/governance/deploy-runtime-governance.sh` and
   `scripts/ci/tests/test_governance_deploy.py`.
 - Workspace registration: `Cargo.toml`, `Cargo.lock`; documentation and pointers:
   `AGENTS.md`, `contracts/README.md`, `docs/runbooks/README.md`,
   `docs/runbooks/chiado-deployment.md`, this inventory and the documents above.
 
-For the current governance checks, see [local validation and rehearsal](hydration/governance.md#local-validation-and-rehearsal).
+For the current governance checks, see [local validation and rehearsal](hydration/governance/guide.md#local-validation-and-rehearsal).
 The [port record at its original revision](https://github.com/galacticcouncil/hydrationX/blob/58005543c9e9434483c9fcad22325ce043bbee13/docs/hydration/governance-port.md#executed-validation--2026-11-24)
 preserves the historical results.
 

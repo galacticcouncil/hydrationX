@@ -6,7 +6,7 @@
 | Date | 2026-12-15 |
 | Source baseline | `galacticcouncil/eez-rollupX`: branch `gov` at `d2b7b134` (PR #2, L1 governance) and branch `hydration-bridge` at `70a07c2a` (PR #5, Hydration message bridge). `galacticcouncil/whm` `master` at `51a7bd6` (cross-chain governance). |
 | Protocol baseline | `eez-core-protocol` at `84a5b520` |
-| Related work | [L1 governance guide](https://github.com/galacticcouncil/eez-rollupX/blob/d2b7b134bdc324fdb2ef392179af478fcb1394ae/docs/hydration/governance.md), [L1 `GovernanceExecutor`](https://github.com/galacticcouncil/eez-rollupX/blob/d2b7b134bdc324fdb2ef392179af478fcb1394ae/contracts/src/governance/GovernanceExecutor.sol), [whm governance specification](https://github.com/galacticcouncil/whm/blob/51a7bd6865fff4d8e9bc5ea967519451328d2588/docs/governance/spec.md), [Hydration message bridge](../../bridge/README.md), core rule [lookups are never delivered](../../eez-core-protocol/docs/CORE_PROTOCOL_SPEC.md#prover-constraints), [`CAVEATS.md`](../../eez-core-protocol/docs/CAVEATS.md) |
+| Related work | [L1 governance guide](https://github.com/galacticcouncil/eez-rollupX/blob/d2b7b134bdc324fdb2ef392179af478fcb1394ae/docs/hydration/governance.md), [L1 `GovernanceExecutor`](https://github.com/galacticcouncil/eez-rollupX/blob/d2b7b134bdc324fdb2ef392179af478fcb1394ae/contracts/src/governance/GovernanceExecutor.sol), [whm governance specification](https://github.com/galacticcouncil/whm/blob/51a7bd6865fff4d8e9bc5ea967519451328d2588/docs/governance/spec.md), [Hydration messaging](../hydration/messaging/guide.md), core rule [lookups are never delivered](../../eez-core-protocol/docs/CORE_PROTOCOL_SPEC.md#prover-constraints), [`CAVEATS.md`](../../eez-core-protocol/docs/CAVEATS.md) |
 
 ## Problem and scope
 
@@ -43,7 +43,7 @@ instant emergency path on the L2 (see open decisions).
 
 | ID | Required behavior or invariant | Acceptance check |
 | --- | --- | --- |
-| G1 | Only an `HDXGOV` version 1 message that is validly signed, from Wormhole chain 73 and the dispatcher, at consistency level 202, addressed to this chain's Wormhole ID and this adapter, and not used before, reaches the executor as its `authority`. | One-EVM tests reject each mismatch. Fork test: the real dispatcher message in `bridge/test/fixtures/hydration-governance-message.hex` (nonce 6, addressed to HyperEVM) passes the real core's signature check and the adapter rejects it as the wrong destination. |
+| G1 | Only an `HDXGOV` version 1 message that is validly signed, from Wormhole chain 73 and the dispatcher, at consistency level 202, addressed to this chain's Wormhole ID and this adapter, and not used before, reaches the executor as its `authority`. | One-EVM tests reject each mismatch. Fork test: the real dispatcher message in `bridge/test/messaging/fixtures/hydration-governance-message.hex` (nonce 6, addressed to HyperEVM) passes the real core's signature check and the adapter rejects it as the wrong destination. |
 | G2 | The adapter forwards only zero-value calls to the executor's `schedule` and `cancel`. All calls of a message succeed or none do; a failed message stays unused and can be submitted again. | Tests: another target, another selector, nonzero value, one failing call among several. |
 | G3 | Operations queued by OpenGov wait `MIN_DELAY`, the Safe can cancel them or run them early, and anyone can run them afterwards for 7 days. This holds for L1 and L2 operations alike. | Executor tests for both kinds: too early, Safe early run, cancel, expiry. |
 | G4 | The Safe's recovery operations wait 30 days. OpenGov can cancel one with a single message, and the Safe cannot block that cancellation. | Test: Safe queues recovery; an OpenGov message cancels it at once; no Safe action prevents it. |
@@ -202,7 +202,7 @@ contract L2GovernanceExecutor {
 4. On the L2: `L2GovernanceExecutor` with the L1 executor's address, then
    `EEZL2.createCrossChainProxy(L1 executor, 0)`. The Composer simulates an L1 → L2 call without
    creating the caller's proxy, so the proxy must exist before the first relay (see the
-   [bridge README](../../bridge/README.md)).
+   [messaging guide](../hydration/messaging/guide.md)).
 5. The PR #2 handoff of the manager and its ProxyAdmin to the executor, unchanged.
 
 ### Trust
@@ -294,7 +294,7 @@ delivering is untested.
     `scripts/deploy-runtime-governance.sh`, `scripts/ci/tests/test_governance_deploy.py`;
   - the rehearsal scripts and the executor tests;
   - the Rust reader's pins: `controller_code_hash` changes, so pins are regenerated;
-  - `docs/hydration/governance.md`.
+  - `docs/hydration/governance/guide.md`.
 - **PR #5 is unaffected.** `L1Inbox` and its deployment on Lark stay as they are.
 - **Recovery.**
   - A failed adapter call leaves the message unused and it can be submitted again; a stale epoch

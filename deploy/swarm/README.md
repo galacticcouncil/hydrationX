@@ -143,7 +143,7 @@ to the deployer, who can still upgrade those implementations.
 | Lark | 24 hours | 7 days | 1 hour |
 
 Committee proposals wait 30 days. Mature calls have a seven-day execution
-window. The [V0 release](../../docs/hydration/governance.md#how-localnet-and-lark-identify-v0)
+window. The [V0 release](../../docs/hydration/governance/guide.md#how-localnet-and-lark-identify-v0)
 records the installed build. Runtime enforcement and OpenGov authentication
 are pending.
 
@@ -211,7 +211,7 @@ replica targets are restored. Daily `up`/`resume` never repeat these transfers.
 Relay and explorer storage belongs to the stack; shared platform PostgreSQL is
 not used. The peer manager has no signing secrets, Docker socket or published
 ports. Co-located signers and single-node storage provide no host redundancy.
-See [the architecture guide](../../docs/hydration/l2-architecture.md) for the
+See [the architecture guide](../../docs/hydration/architecture.md) for the
 production and settlement lifecycle and deployed contracts.
 
 Internal ports: execution RPC `8545`, L1/L2 Composer fronts `18999`/`18998`, L2 node

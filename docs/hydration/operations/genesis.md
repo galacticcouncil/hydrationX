@@ -1,5 +1,13 @@
 # Hydration genesis and deployment
 
+| Field | Value |
+| --- | --- |
+| Type | Runbook |
+| Status | Implemented |
+| Audience | Operators creating a Hydration network |
+| Code | `crates/hydration-config/` |
+| Related | [Localnet](../environments.md#hydration-on-the-localnet), [Chiado deployment](../../runbooks/chiado-deployment.md) |
+
 Neither bundled base contains a `config.hydration` section, so a default
 deployment runs the stock rules. A Hydration network adds the section beside
 `config.rollupX` in its base genesis, together with the counter account it
@@ -19,7 +27,7 @@ requires. Merged into the base, the additions are:
 The section switches on Hydration's counter precompile and its
 protocol-transaction ordering for the two role accounts. Its exact format,
 checks and compatibility rules are in the
-[signer specification](../../crates/eez-proof-signer/SPEC.md#3-startup-configuration).
+[signer specification](../../../crates/eez-proof-signer/SPEC.md#3-startup-configuration).
 
 - **Role accounts.** Name accounts whose keys you hold, never public
   development keys, and fix them before deployment. The section is part of the
@@ -36,7 +44,7 @@ checks and compatibility rules are in the
   from network creation. Images without this support reject the genesis, and
   rolling back to them stops the network.
 
-The [local Swarm profile](../hydration/localnet.md) has exercised deployment,
+The [local Swarm profile](../environments.md#hydration-on-the-localnet) has exercised deployment,
 counter execution and ECDSA settlement with public test roles. This does not
 establish Chiado deployment or full Hydration qualification. Before any broadcast,
 render the base with `scripts/update-eezl2-genesis.sh --render … --base PATH`

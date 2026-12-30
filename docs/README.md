@@ -3,7 +3,7 @@
 | Task | Guide |
 | --- | --- |
 | Choose devnet, localnet or Lark | [Deployment](../deploy/README.md) |
-| Follow a transaction from execution to L1 settlement | [L2 architecture](hydration/l2-architecture.md) |
+| Follow a transaction from execution to L1 settlement | [L2 architecture](hydration/architecture.md) |
 | Understand Hydration rules and governance | [Feature inventory](hydration.md) |
 | Find contract entry points and tests | [Integration contracts](../contracts/README.md) |
 | Check prover compatibility | [RPC contract](../crates/eez-control-rpc/SPEC.md), [signer specification](../crates/eez-proof-signer/SPEC.md) |

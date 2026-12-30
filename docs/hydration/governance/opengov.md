@@ -1,28 +1,38 @@
 # Hydration OpenGov on the rollup
 
+| Field | Value |
+| --- | --- |
+| Type | Guide |
+| Status | Implemented: local-chain runs only; not deployed |
+| Audience | Governance and contract developers |
+| Code | `bridge/src/governance/`, `bridge/script/governance/` |
+| Related | [Governance guide](guide.md), [OpenGov rollup calls proposal](../../proposals/hydration-opengov-rollup-calls.md) |
+
 The rollup's governance runs on Ethereum (L1) in the `GovernanceExecutor` described in the
-[governance guide](https://github.com/galacticcouncil/eez-rollupX/blob/0bb2275f/docs/hydration/governance.md).
+[governance guide](guide.md).
 It holds the rollup manager, the manager's ProxyAdmin and the runtime-upgrade schedule behind a
 delay that the Technical Committee (TC) Safe can veto or skip. Two contracts here connect it to
 Hydration OpenGov:
 
-- [`GovernanceAdapter`](src/GovernanceAdapter.sol) on Ethereum is the executor's authority. It
+- [`GovernanceAdapter`](../../../bridge/src/governance/GovernanceAdapter.sol) on Ethereum is the executor's authority. It
   turns a Hydration referendum's signed message into `schedule` and `cancel` calls on the
   executor.
-- [`L2GovernanceExecutor`](src/L2GovernanceExecutor.sol) on the L2 is the account that acts for
+- [`L2GovernanceExecutor`](../../../bridge/src/governance/L2GovernanceExecutor.sol) on the L2 is the account that acts for
   the L1 executor there: for OpenGov, and for the TC's 30-day recovery operations. L2 contracts
   make it their owner, and it runs the calls of each operation the L1 executor delivers.
 
 **What is built?** The L1 path: a referendum's message queues or cancels operations on the
 executor, and after the delay anyone executes them on L1. Nothing is deployed, and nothing has run
-through a Composer or on a test network yet.
+through a Composer or on a test network yet. The deploy scripts and the adapter's installation
+have run on local chains only, where one governance message signed as a test guardian scheduled
+an operation that then ran. No tests of these contracts are in this repository.
 
 **What is missing?** A safe way for the executor to deliver an operation to the L2. The
-[draft proposal](../docs/proposals/hydration-opengov-rollup-calls.md) adds a `relayToL2` function
+[draft proposal](../../proposals/hydration-opengov-rollup-calls.md) adds a `relayToL2` function
 to the executor; that change is proposed, not agreed. Until it exists, `L2GovernanceExecutor` has
 no safe caller: a delivery through the executor's current `execute` can be used up with nothing
 run on the L2 ([details](#l2governanceexecutor)). The governance guide instead sends application changes on the L2 through the
-[message bridge](README.md), where an L2 app checks the Hydration sender and acts at once. Through
+[message bridge](../messaging/guide.md), where an L2 app checks the Hydration sender and acts at once. Through
 `L2GovernanceExecutor`, an L2 change waits for the executor's delay and can be vetoed by the Safe,
 like an L1 change.
 
@@ -64,12 +74,12 @@ executor ([The message](#the-message)).
 | Who | How | What they can do |
 | --- | --- | --- |
 | OpenGov (a Root referendum) | A message to the adapter | Queue an operation, which waits `MIN_DELAY` (24 hours by default). Cancel any pending operation at once, including the TC's recovery operations. |
-| TC Safe | Directly on the executor | Cancel (veto) an OpenGov operation, or execute it early (fast-track). Queue its own recovery operation, which waits 30 days. |
 | Anyone | The adapter and the executor | Submit a signed message to the adapter. Execute a ready operation within its 7-day window. |
 | Wormhole guardians | Signing messages | A quorum (13 of 19) could forge a message. A forged `schedule` still waits and the Safe can cancel it; a forged `cancel` takes effect at once on any pending operation, OpenGov's or the Safe's. |
 
-The delays, the veto and the fast-track are the executor's; see the
-[governance guide](https://github.com/galacticcouncil/eez-rollupX/blob/0bb2275f/docs/hydration/governance.md#who-can-do-what).
+The TC Safe acts directly on the executor: it can veto or fast-track an OpenGov operation and
+queue its own 30-day recovery operation. Those rules, and the delays, are the executor's; see the
+[governance guide](guide.md#who-can-do-what).
 The adapter adds no delay and makes no decision: it only checks where a message came from.
 
 ## The message
@@ -164,7 +174,7 @@ L2 contracts it owns            executed(operationId) = true, OperationExecuted,
 - **The record of what ran is on the L2.** If a transaction makes the L1 → L2 call inside a frame
   that it reverts afterwards, EEZ treats the call as a lookup: L1 receives the predicted
   `DELIVERED` and nothing runs on the L2. Only a real delivery sets `executed(operationId)`, so
-  check that, not the L1 status. See the bridge's [rule 3](README.md#the-rules-for-hydration--l2-messages).
+  check that, not the L1 status. See the bridge's [rule 3](../messaging/guide.md#the-rules-for-hydration--l2-messages).
 - **A failed delivery can be repeated.** If a call fails, including by running out of gas,
   nothing is recorded and the same operation can be delivered again until it expires on L1.
 - **Gas is not the relayer's to choose.** A delivery relayed from L1 runs in a native L2
@@ -181,7 +191,7 @@ L2 contracts it owns            executed(operationId) = true, OperationExecuted,
 - **Create the L1 executor's proxy on the L2 before the first delivery:**
   `EEZL2.getOrCreateCrossChainProxy(<L1 executor>, 0)`. The Composer checks a delivery by
   simulating it with that proxy as the caller and does not create a missing one, as for the
-  message inbox ([rule 1](README.md#the-rules-for-hydration--l2-messages)).
+  message inbox ([rule 1](../messaging/guide.md#the-rules-for-hydration--l2-messages)).
 - **Handing a contract over** is an ownership transfer to the L2 executor's address. The L2
   predeploys' ProxyAdmins (EEZL2, the L1 history store and the FeeVault) belong to their genesis
   owners until those owners transfer them. The FeeVault's own owner is separate from its
@@ -202,7 +212,7 @@ This follows one L1 operation, `Rollup.setThreshold(3)` on the rollup manager, f
 execution. It assumes the adapter is the executor's authority, the executor owns the manager and
 at least three proof systems are registered and usable: the Composer needs three configured
 members whose registrations, keys and signers work, or settlement stops at the new threshold.
-Follow the [quorum procedure](../docs/runbooks/attestation-quorum.md) before raising it.
+Follow the [quorum procedure](../../runbooks/attestation-quorum.md) before raising it.
 
 ### 1. Build the operation
 
@@ -259,7 +269,7 @@ transaction.
 If the executor gains the proposed `relayToL2`, an L2 change takes the same steps with an L2
 operation whose data is `abi.encode(Call[])` for the L2 executor. Step 6 becomes
 `relayToL2(operation, data)`, sent through the Composer's L1 front, and the check afterwards is
-`executed(operationId)` on `L2GovernanceExecutor`. The [draft proposal](../docs/proposals/hydration-opengov-rollup-calls.md)
+`executed(operationId)` on `L2GovernanceExecutor`. The [draft proposal](../../proposals/hydration-opengov-rollup-calls.md)
 walks through one.
 
 ## Deployment order
@@ -271,9 +281,9 @@ walks through one.
 3. On the L2: `L2GovernanceExecutor(<EEZL2>, <L1 executor>)`, then the L1 executor's proxy on the
    L2 (see above).
 
-[`DeployGovernanceAdapter`](script/DeployGovernanceAdapter.s.sol) does step 1 and
-[`DeployL2GovernanceExecutor`](script/DeployL2GovernanceExecutor.s.sol) step 3, proxy included;
-[the README](README.md#governance) has the commands.
+[`DeployGovernanceAdapter`](../../../bridge/script/governance/DeployGovernanceAdapter.s.sol) does step 1 and
+[`DeployL2GovernanceExecutor`](../../../bridge/script/governance/DeployL2GovernanceExecutor.s.sol) step 3, proxy included;
+[the test-network runbook](../operations/bridge-testnet.md#governance) has the commands.
 
 On a network where the executor already exists with another authority, install the adapter with
 an operation calling `AuthorityRegistry.rotateAuthority(<adapter>, adapter.SOURCE_DOMAIN())`.

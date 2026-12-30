@@ -7,7 +7,7 @@ the node, plus deployment scripts and test workloads.
 | Area | Start here |
 | --- | --- |
 | L1 settlement | [ECDSA attestation verification](src/ECDSAProofSystem.sol) and [rollup registration](script/RegisterRollup.s.sol) |
-| L1 governance | [Governance contracts](src/governance/) and [authorization and upgrade limits](../docs/hydration/governance.md) |
+| L1 governance | [Governance contracts](src/governance/) and [authorization and upgrade limits](../docs/hydration/governance/guide.md) |
 | L2 predeploys | [Fee vault](src/L2/FeeVault.sol) and [L1 block history](src/L2/L1BlockhashContract.sol) |
 | ZisK integration | [Verifier interface and proof system](src/zisk/). The mock verifier is for testing only. |
 | Cross-chain tests | [Counter](src/Counter.sol), [setter wrapper](src/SetterWrapper.sol) and [Foundry tests](test/) |

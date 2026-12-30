@@ -2,6 +2,8 @@
 
 | Field | Value |
 | --- | --- |
+| Type | Record |
+| Status | Accepted as a port; runtime activation is a draft |
 | Design status | User-authorized port of the governance PoC; dynamic production runtime activation remains a draft, not an accepted profile change |
 | Date | 2026-11-24 |
 | Source baseline | Galactic Council eez-rollup0 `runtime_upgrades` at `2858f7e7d864bed222c6c779dff129206297e9f0`, including local guarded-adapter/snapshot changes; governance source commits `5190f47`, `fa74cd9`, `2858f7e` |
@@ -46,7 +48,7 @@ reviewed release manifests; genesis header identity alone is insufficient.
 
 ## Permission boundaries
 
-The opt-in [L1 handoff](governance.md#optional-handoff-on-a-fresh-test-network)
+The opt-in [L1 handoff](guide.md#optional-handoff-on-a-fresh-test-network)
 transfers the manager and its ProxyAdmin separately to the immutable executor.
 The EEZ registry and L2 ProxyAdmins, recovery roles and attester stay separate.
 The TC can accelerate a governance operation, veto it, or propose a 30-day
@@ -57,7 +59,7 @@ be imported. This change affects the L1 administrative contracts only.
 
 The registered vkey binds the current network profile, not a padded ECDSA address.
 Rehearsal hashes are fixtures and cannot replace a deployed profile/key. Existing
-incompatible upgrades still require the [coordinated key/runtime procedure](../runbooks/chiado-deployment.md#rollup-manager-and-coordinated-upgrades).
+incompatible upgrades still require the [coordinated key/runtime procedure](../../runbooks/chiado-deployment.md#rollup-manager-and-coordinated-upgrades).
 
 ## Acceptance and validation
 

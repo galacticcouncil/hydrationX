@@ -1,8 +1,18 @@
 # What the Hydration side needs
 
-Status: draft, 2026-12-14. For whoever builds the Hydration contracts and the relayer. The EEZ
-side is described in [README.md](README.md); this file lists what the other side has to do and
-why. Requirements are numbered so they can be referred to; none is accepted yet.
+| Field | Value |
+| --- | --- |
+| Type | Specification |
+| Status | Draft, 2026-12-14; none accepted |
+| Audience | Whoever builds the Hydration contracts and the relayers |
+| Related | [Messaging guide](guide.md) |
+
+The Hydration side is Solidity contracts on Hydration's EVM (EVM chain id 222222, Wormhole chain 73)
+plus two off-chain relayers. It needs no pallet or XCM changes; deploying the contracts needs a
+deployer whitelisted through the `EVMAccounts` pallet.
+
+The EEZ side is described in [the messaging guide](guide.md); this file lists what the other side
+has to do and why. Requirements are numbered so they can be referred to; none is accepted yet.
 
 | Direction | Our side (EEZ) | Needed on the other side |
 | --- | --- | --- |
@@ -15,7 +25,7 @@ check it in the receiving app.
 
 On test networks without Wormhole, `TestWormholeCore` stands in for the core, and scripts sign
 messages as its test guardian; see
-[Plugging in the real Wormhole](README.md#plugging-in-the-real-wormhole). That covers our L1 and
+[Plugging in the real Wormhole](guide.md#plugging-in-the-real-wormhole). That covers our L1 and
 a fresh Hydration dev chain. A test network forked from Hydration mainnet keeps EVM chain id
 222222 and the real core, so a test there needs the real core's guardian set replaced in the
 fork's storage instead. Nothing on the Hydration side has been run yet.
@@ -39,7 +49,7 @@ Terms:
 | Wormhole core on Hydration (EVM chain 222222) | `0x3792a6d63c31941B2805181771795D9176fA82A1`. Fee 0 and guardian set 7 when checked on 2026-12-14 |
 | Wormhole core on Ethereum | `0x98f3c9e6E3fAce36bAAd05FE09d375Ef1464288B`. Fee 0 and guardian set 7 when checked on 2026-12-14 |
 | Finalized consistency level | 202 |
-| Message tag, Hydration → L2 | `keccak256("eez.hydration.l2-message.v0")` = `0x4f6601dff1daa8db67e8f9103c0cb2f62f5d882f6d79dabe64b875f58595b876` ([`HydrationMessage.TAG`](src/HydrationMessage.sol)) |
+| Message tag, Hydration → L2 | `keccak256("eez.hydration.l2-message.v0")` = `0x4f6601dff1daa8db67e8f9103c0cb2f62f5d882f6d79dabe64b875f58595b876` ([`HydrationMessage.TAG`](../../../bridge/src/messaging/HydrationMessage.sol)) |
 | `L1Inbox`, the EEZ registry on Ethereum, `EEZL2`, the L2 chain id and rollup id, the Composer's fronts | Set per deployment; there is no mainnet deployment yet. `eez_composerInfo` on a front returns the registry, `EEZL2` and both EVM chain ids |
 
 ## 1. Sending from Hydration
@@ -76,7 +86,7 @@ wormhole.publishMessage{value: wormhole.messageFee()}(nonce, payload, 202);
 ## 2. Relaying Hydration → L2
 
 Anyone can relay. The relayer pays gas on Ethereum. If the deployment charges cross-chain fees
-([`EEZ_FEES_L1_TO_L2_ENABLED`](../docs/configurable-settlement-policy.md#cross-chain-fee-configuration),
+([`EEZ_FEES_L1_TO_L2_ENABLED`](../../configurable-settlement-policy.md#cross-chain-fee-configuration),
 off by default), it also pays the Composer's fee: quote the exact relay transaction with
 `eez_quoteFee` on the L1 front and sign it with the quoted fee fields, or the front refuses it.
 
@@ -125,7 +135,7 @@ off by default), it also pays the Composer's fee: quote the exact relay transact
   where `body` is the signed message from the timestamp onward, after the signatures; the core's
   `parseVM(vaa)` returns it as `hash`. *Why:* the receipt on Ethereum and the `MessageRelayed`
   event do not prove delivery. EEZ can return a predicted `DELIVERED` for a call it never applied
-  on the L2 ([README.md](README.md), rule 3). `eez_getCrossChainTransaction` on the front shows
+  on the L2 ([the messaging guide](guide.md), rule 3). `eez_getCrossChainTransaction` on the front shows
   when the relay has settled, or why it was rejected; a missing receipt alone does not prove a
   rejection.
 - **R5. To retry, relay the same signed message again,** or a freshly fetched copy of it (R3).
@@ -142,7 +152,7 @@ off by default), it also pays the Composer's fee: quote the exact relay transact
 
 ## 3. Receiving on Hydration
 
-An L2 contract publishes through the Ethereum Wormhole core via EEZ ([README.md](README.md),
+An L2 contract publishes through the Ethereum Wormhole core via EEZ ([the messaging guide](guide.md),
 "From the L2 to Wormhole"). The message's emitter is that L2 contract's EEZ proxy on Ethereum, and
 the payload is whatever the L2 contract chose. Deploying the receiver needs a whitelisted deployer
 (S4). A receiver contract on Hydration, given a signed message:
