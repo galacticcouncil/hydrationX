@@ -7,7 +7,7 @@
 | Audience | Contract, keeper and deployment developers |
 | Code | `bridge/src/ntt/`, `bridge/script/ntt/`, `bridge/test/ntt/` |
 | Verified at | `114b0c76` plus working tree; forge tests only |
-| Related | [Design](design.md), [lookup-only entries](../architecture/lookup-only-entries.md), [circuit breaker](circuit-breaker.md), [security review](../../audits/2026-12-30-eez-transceiver/README.md) |
+| Related | [Design](design.md), [lookup-only entries](../architecture/lookup-only-entries.md), [circuit breaker](circuit-breaker.md), [security review](../../audits/2026-12-30-ntt-eez-transceiver/README.md) |
 
 The contracts and tests exist; nothing is deployed, and the
 route is not ready for production custody. The [open items](#11-open-items)

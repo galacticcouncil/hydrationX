@@ -119,7 +119,7 @@ The normative rules are in [specification §7](../bridge/spec.md#7-failure-seman
   real `EEZ`, `EEZL2` and proxies in one EVM, with entries the test writes itself.
 - `bridge/test/ntt/EEZTransceiver.t.sol`: redelivery of a deposit and of a withdrawal that skipped
   the far side, with a mock lookup-only proxy.
-- [Security review, 2026-12-30](../../audits/2026-12-30-eez-transceiver/README.md): status of
+- [Security review, 2026-12-30](../../audits/2026-12-30-ntt-eez-transceiver/README.md): status of
   the redelivery and signed-operation findings. The redelivery proof of concept, run outside the
   repository, passes against the code before the caller binding and fails with
   `ExecutionNotFound` after it.
