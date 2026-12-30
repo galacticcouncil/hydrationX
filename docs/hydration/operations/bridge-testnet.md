@@ -4,12 +4,13 @@
 | --- | --- |
 | Type | Runbook |
 | Status | Implemented; run status at the end |
-| Audience | Operators deploying the messaging and OpenGov contracts |
-| Code | `bridge/script/` |
-| Related | [Messaging guide](../messaging/guide.md), [OpenGov](../governance/opengov.md) |
+| Audience | Operators deploying the messaging, OpenGov and ERC-20 route contracts |
+| Code | `bridge/script/`, `scripts/bridge/` |
+| Related | [Messaging guide](../messaging/guide.md), [OpenGov](../governance/opengov.md), [ERC-20 route](../bridge/spec.md) |
 
 This runbook deploys the [messaging](../messaging/guide.md) and [OpenGov](../governance/opengov.md) contracts from
-[`bridge/`](../../../bridge/README.md) and sends messages through them.
+[`bridge/`](../../../bridge/README.md) and sends messages through them. The
+[ERC-20 route](#erc-20-route) section deploys an NTT route and moves a token both ways.
 
 These steps rehearse the mainnet flow on a test network. On mainnet the same scripts and calls
 run against Ethereum's Wormhole core, and the guardians sign the messages. On a test network the
@@ -44,6 +45,12 @@ Hydration, which have real cores, and `DeployL1Inbox` accepts only the real core
 
 The scripts in [`script/`](../../../bridge/script) take every address and URL as an argument. Each one prints its
 results as `NAME=value` lines; copy them into your shell before the next step.
+
+On Sepolia, add `--skip-simulation` to each broadcasting `forge script` command. Without it, Forge
+sets gas limits from its own EVM, whose contract-creation costs can be far below the chain's. On
+Sepolia at block 12,443,352, a deployment cost about 1,540 gas per byte of code, and Forge 1.5.1
+charges 200, so a deployment runs out of gas. With the flag, Forge asks the node for each limit
+just before sending.
 
 The relay is an L1 → L2 call, so it must go through the Composer's L1 front. A front passes
 contract creations and ordinary transactions on to its chain, so deploys and reads can use the
@@ -185,6 +192,75 @@ No script here signs a governance message, so a test network cannot yet send one
 Nothing can deliver to the L2 executor yet either: the L1 executor has no way to relay to it
 ([OpenGov guide](../governance/opengov.md#not-built-yet)).
 
+## ERC-20 route
+
+[`ntt-route-test.sh`](../../../scripts/bridge/ntt-route-test.sh) deploys one
+[NTT route](../bridge/spec.md) for an L1 token, deposits it through the Composer's L1 front and
+withdraws half through its L2 front. It runs the three [deployment scripts](../bridge/spec.md#8-deployment)
+and checks the result after each transfer. Run it from the repository root, with Foundry and
+`jq` installed. It refuses Ethereum mainnet. Like the commands above, it assumes the Composer
+charges no cross-chain fees.
+
+Pick an L1 token the signing account holds. On Sepolia, use one of these:
+
+| Token | Address | How to get it |
+| --- | --- | --- |
+| Circle's USDC, 6 decimals | `0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238` | Circle's testnet faucet |
+| WETH9, 18 decimals (Uniswap's Sepolia WETH) | `0x7b79995e5f793A07Bc00c21412e50Ecae098E7f9` | `cast send --rpc-url $L1_FRONT --private-key $PK --value 0.01ether <address> "deposit()"` |
+
+Without `L1_TOKEN`, the script deploys a mintable test token
+([`DeployTestToken`](../../../bridge/script/ntt/DeployTestToken.s.sol)) and mints the amount.
+
+```bash
+L1_FRONT=<the Composer's L1 front> L2_FRONT=<the Composer's L2 front> \
+L1_TOKEN=0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238 AMOUNT=2000000 \
+PK=<the deployer's key> bash scripts/bridge/ntt-route-test.sh
+```
+
+`ACCOUNT=<Foundry keystore name>` can replace `PK`. Set `ETH_PASSWORD` to a file that holds the
+keystore password, or each transaction prompts for it. `AMOUNT` is in base units. It defaults to
+one whole token. For a token with more than 8 decimals, NTT moves only 8, so `AMOUNT` and its half
+must have no smaller digits (with WETH, a multiple of `20000000000`). The script header lists the
+other inputs and their defaults.
+
+The script takes these steps:
+
+1. **Preflight.** It reads the chain IDs, the EEZ registry and EEZL2 from `eez_composerInfo`, and
+   the rollup ID. If the account has less than `L2_GAS_MIN` on the L2, it creates the account's
+   cross-chain proxy on L1 and sends `L2_GAS_FUND` to it through the L1 front. That pays for L2
+   gas, since the L2 has no prefunded accounts.
+2. **Deploy.** It runs `DeployNttL1` and `ConfigureNttL1` on L1 and `DeployNttL2` on the L2, with
+   `--skip-simulation` for the reason above. The L2 token copies the L1 token's name, symbol and
+   decimals.
+3. **Deposit.** It approves, estimates and sends `transfer(amount, L2_NTT_CHAIN_ID, me)` on the L1
+   manager. It follows `eez_getCrossChainTransaction` until the Composer reports `terminal` and
+   `Committed`. Then it checks three things on the L2: the account's balance rose by the amount,
+   the L2 manager executed the digest of the deposit's `TransferSent` event, and the L1 manager's
+   token balance equals the L2 token's supply. It repeats the balance and digest checks at the
+   L2's finalized block.
+4. **Withdrawal.** It sends half back to the account on chain 2 through the L2 front. It makes the
+   same checks on L1, and checks again at the finalized blocks.
+
+Each step prints `NAME=value` lines and appends them to `OUT`
+(`bridge/broadcast/ntt-route-test.env` by default, ignored by Git). A rerun with the same `OUT`
+resumes after the last completed step. It refuses different inputs, such as another signer, token
+or amount. Delete the file to start over.
+
+Read failures this way:
+
+- **`estimate failed`.** The front would reject the transaction. Decode the revert with
+  `cast decode-error`. `ExecutionNotInCurrentBlock` means the URL is not a Composer front.
+- **`ended without being committed`.** The script prints the Composer's status, which has the
+  reason (for example `SimulationFailed` with its diagnostic, or `AttemptsExhausted`).
+- **`committed, but ...`.** The Composer settled the transaction but the far side did not pay out.
+  Keep the output and `OUT`. This is the case `redeliver` exists for
+  ([failure semantics](../bridge/spec.md#7-failure-semantics)).
+
 ## Status
 
 Run on a test network: three messages reached the demo app on the L2 (transactions and results in the [run record](../../audits/2026-12-14-hydration-bridge-lark/README.md)). That run used the one-step script [`DeployMessageInboxL1`](https://github.com/galacticcouncil/hydrationX/blob/d2aef973d2c11fdfb505415912b8af134b92bad2/bridge/script/DeployMessageInboxL1.s.sol). Step 2's proxy creation and `DeployL1Inbox` came after it and have only been simulated. Steps 1 and 6–10 ran in the [L2 → Wormhole run](../../audits/2026-12-14-l2-to-wormhole-lark/README.md), in the form they had then (the record lists the differences).
+
+ERC-20 route: run on Sepolia on 2026-12-30 for Circle's USDC. It deployed the route, deposited
+2 USDC and withdrew 1 USDC through the live Composer, and the balances, executed digests and
+reserve matched supply after each transfer, also at the finalized blocks (addresses,
+transactions and results in the [run record](../../audits/2026-12-30-ntt-route-sepolia/README.md)).

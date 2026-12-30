@@ -3,13 +3,14 @@
 | Field | Value |
 | --- | --- |
 | Type | Specification |
-| Status | Draft; not deployed |
+| Status | Draft; one test route on Sepolia, none in production |
 | Audience | Contract, keeper and deployment developers |
 | Code | `bridge/src/ntt/`, `bridge/script/ntt/`, `bridge/test/ntt/` |
 | Verified at | `114b0c76` plus working tree; forge tests only |
-| Related | [Design](design.md), [lookup-only entries](../architecture/lookup-only-entries.md), [circuit breaker](circuit-breaker.md), [security review](../../audits/2026-12-30-ntt-eez-transceiver/README.md) |
+| Related | [Design](design.md), [lookup-only entries](../architecture/lookup-only-entries.md), [circuit breaker](circuit-breaker.md), [security review](../../audits/2026-12-30-ntt-eez-transceiver/README.md), [Sepolia run](../../audits/2026-12-30-ntt-route-sepolia/README.md) |
 
-The contracts and tests exist; nothing is deployed, and the
+The contracts and tests exist. One test route runs on Sepolia
+([run record](../../audits/2026-12-30-ntt-route-sepolia/README.md)). The
 route is not ready for production custody. The [open items](#11-open-items)
 list what must happen first. The [design](design.md) gives the
 rationale; this document specifies what the code in `bridge/` must do.
@@ -302,8 +303,16 @@ scripted:
 - transfer the L2 token's owner.
 
 `test/ntt/NttDeployScripts.t.sol` runs the three scripts against the one-EVM
-EEZ fixture and moves funds both ways. That is not a broadcast; no live
-deployment has been run.
+EEZ fixture and moves funds both ways. That is not a broadcast.
+
+On a test network,
+[`scripts/bridge/ntt-route-test.sh`](../../../scripts/bridge/ntt-route-test.sh)
+runs the three scripts for an existing L1 token, or for a test token from
+`script/ntt/DeployTestToken.s.sol`. It then deposits and withdraws through the
+Composer's fronts and checks balances, executed digests and reserve against
+supply ([runbook](../operations/bridge-testnet.md#erc-20-route)). On Sepolia it
+deployed a route for Circle's USDC and moved 2 USDC in and 1 USDC back through
+the live Composer on 2026-12-30 ([run record](../../audits/2026-12-30-ntt-route-sepolia/README.md)).
 
 ## 9. Dependency and build
 
@@ -367,8 +376,9 @@ Validation snapshot:
 - **Not covered.**
   - CI does not run `bridge/` tests.
   - The withdrawal-side lookup-only case is covered only with a mock proxy.
-  - No Composer, signer or process test exercises the route.
-  - Nothing has been broadcast.
+  - No Composer, signer or process test exercises the route. One live Sepolia
+    run did: a deposit and a withdrawal, happy path only
+    ([run record](../../audits/2026-12-30-ntt-route-sepolia/README.md)).
 
 ## 11. Open items
 
